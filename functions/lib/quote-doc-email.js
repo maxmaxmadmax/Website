@@ -52,19 +52,15 @@ function docLabel(q) {
     An update lists what changed since the last send (lib/quote-changes.js). */
 function wording(q, opts = {}) {
     const ref = q.kind === 'invoice' ? q.invoiceNumber || q.number : q.number;
-    const who = (q.customer && q.customer.name) || 'there';
+    const who = greetName(q.customer && q.customer.name);
     const ev = q.customer && q.customer.eventName ? ' for ' + q.customer.eventName : '';
-    const { changes, money: dollars } = require('./quote-changes');
-    const ch = opts.updated ? changes(q.sentSnapshot, q) : null;
-    const was = q.sentSnapshot && q.sentSnapshot.totalCents;
-    const changed =
-        ch && ch.length
-            ? '\n\nWhat’s changed:\n' +
-              ch.map((c) => '- ' + c).join('\n') +
-              '\n\nNew total: ' +
-              dollars(q.totalCents) +
-              (was && was !== q.totalCents ? ' (was ' + dollars(was) + ')' : '')
-            : '';
+    const ch = whatChanged(q, opts);
+    // an update: plain sentences explaining it; the was / now table sits under the message
+    const changed = ch
+        ? `\n\nWe've updated your ${docLabel(q)}${ev} (${ref}) to reflect the final details of your event.` +
+          ch.items.map((c) => (c.note ? '\n\n' + c.note : '')).join('') +
+          '\n\nA summary of the changes is below.'
+        : '';
     const pick = (v, d, max) =>
         String(v || '')
             .trim()
@@ -74,12 +70,55 @@ function wording(q, opts = {}) {
         heading: pick(opts.heading, `Your ${docLabel(q)} ${opts.updated ? 'has been updated' : 'is ready'}`, 120),
         message: pick(
             opts.message,
-            `Hi ${who},
+            changed
+                ? `Hi ${who},${changed}`
+                : `Hi ${who},
 
-Here's your ${opts.updated ? 'updated ' : ''}${docLabel(q)}${ev} (${ref}).${changed}`,
+Here's your ${opts.updated ? 'updated ' : ''}${docLabel(q)}${ev} (${ref}).`,
             3000
-        )
+        ),
+        changes: ch
     };
+}
+
+/*  "Emma WHYBIRD" -> "Emma"; a business name ("Grand View Hotel - Bowen") stays whole. */
+function greetName(name) {
+    const n = String(name || '').trim();
+    if (!n) return 'there';
+    const words = n.split(/\s+/);
+    const business =
+        /\b(hotel|club|pty|ltd|inc|council|school|church|bar|pub|tavern|resort|group|events?|productions?|association|farmers|services|co)\b|[-&@\d]/i;
+    if (words.length < 2 || words.length > 3 || business.test(n)) return n;
+    const w = words[0];
+    return w.charAt(0).toUpperCase() + w.slice(1).toLowerCase();
+}
+
+/*  What changed since the last send: { items, wasCents, nowCents } or null. */
+function whatChanged(q, opts) {
+    if (!opts.updated) return null;
+    const items = require('./quote-changes').changes(q.sentSnapshot, q);
+    if (!items || !items.length) return null;
+    return { items, wasCents: (q.sentSnapshot || {}).totalCents || 0, nowCents: Math.round(q.totalCents || 0) };
+}
+
+/*  The "Summary of changes" box: one column, so it reads on a phone.
+    Each change: name / what it was -> what it is / $was -> $now. */
+function changesTable(ch) {
+    if (!ch) return '';
+    const row = 'padding:10px 14px;border-bottom:1px solid #eee;font-size:14px;color:#111;line-height:1.5;';
+    const rows = ch.items
+        .map(
+            (c) =>
+                `<div style="${row}"><b>${esc(c.name)}</b>` +
+                (c.was || c.now ? `<br><span style="color:#555;">${esc(c.was)} &rarr; ${esc(c.now)}</span>` : '') +
+                `<br><span style="color:#888;text-decoration:line-through;">${esc(money(c.wasCents))}</span> &nbsp;<b>${esc(money(c.nowCents))}</b> <span style="color:#888;font-size:12px;">ex GST</span></div>`
+        )
+        .join('');
+    return `<div style="border:1px solid #eee;border-radius:10px;margin:0 0 20px;overflow:hidden;">
+        <p style="margin:0;padding:10px 14px;background:#fafafa;border-bottom:1px solid #eee;font-size:12px;letter-spacing:1px;text-transform:uppercase;color:#b25b00;">Summary of changes</p>
+        ${rows}
+        <div style="padding:10px 14px;font-size:14px;color:#111;"><b>Total (incl GST)</b><br><span style="color:#888;text-decoration:line-through;">${esc(money(ch.wasCents))}</span> &nbsp;<b>${esc(money(ch.nowCents))}</b></div>
+      </div>`;
 }
 
 /*  How to accept: quotes not yet accepted only. Pay-in-full quotes skip the deposit words. */
@@ -109,7 +148,7 @@ function html(q, link, opts = {}) {
     const how = acceptSteps(q);
 
     return `<!doctype html>
-<html><body style="margin:0;padding:24px;background:#f4f4f5;font-family:Arial,Helvetica,sans-serif;">
+<html><head><meta charset="utf-8"></head><body style="margin:0;padding:24px;background:#f4f4f5;font-family:Arial,Helvetica,sans-serif;">
   <div style="max-width:600px;margin:auto;background:#fff;border-radius:10px;overflow:hidden;">
     <div style="background:#111;padding:24px;">
       <p style="margin:0;color:#ff6b00;font-size:12px;letter-spacing:2px;text-transform:uppercase;">SoundzGood Whitsundays</p>
@@ -117,6 +156,7 @@ function html(q, link, opts = {}) {
     </div>
     <div style="padding:24px;">
       <p style="margin:0 0 16px;font-size:15px;color:#111;line-height:1.6;white-space:pre-wrap;">${esc(w.message)}</p>
+      ${changesTable(w.changes)}
       <div style="background:#fff7ef;border:1px solid #ffd9b3;border-radius:10px;padding:16px 20px;margin:0 0 20px;text-align:center;">
         <p style="margin:0 0 4px;font-size:12px;letter-spacing:1px;text-transform:uppercase;color:#b25b00;">Total (incl GST)</p>
         <p style="margin:0;font-size:28px;font-weight:bold;color:#111;">${esc(money(q.totalCents))}</p>
@@ -164,6 +204,17 @@ function text(q, link, opts = {}) {
         '',
         w.message,
         '',
+        ...(w.changes
+            ? [
+                  'SUMMARY OF CHANGES',
+                  ...w.changes.items.map(
+                      (c) =>
+                          `- ${c.name}${c.was || c.now ? ' (' + c.was + ' -> ' + c.now + ')' : ''}: ${money(c.wasCents)} -> ${money(c.nowCents)}`
+                  ),
+                  `- Total (incl GST): ${money(w.changes.wasCents)} -> ${money(w.changes.nowCents)}`,
+                  ''
+              ]
+            : []),
         `Total (incl GST): ${money(q.totalCents)}`,
         '',
         `View it here: ${link}`,
