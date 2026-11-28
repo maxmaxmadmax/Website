@@ -24,9 +24,9 @@
 
 /* ---------- 1  Setup ---------- */
 
-import { TERMS, TERMS_INTRO, termBodyHtml } from './terms-data.js?v=890';
-import { DJ_TERMS, DJ_TERMS_INTRO } from './dj-terms-data.js?v=890'; // DJ / entertainment quotes
-import { firebaseConfig, functionsRegion, isFirebaseConfigured } from './firebase-config.js?v=890';
+import { TERMS, TERMS_INTRO, termBodyHtml } from './terms-data.js?v=891';
+import { DJ_TERMS, DJ_TERMS_INTRO } from './dj-terms-data.js?v=891'; // DJ / entertainment quotes
+import { firebaseConfig, functionsRegion, isFirebaseConfigured } from './firebase-config.js?v=891';
 
 const SDK = 'https://www.gstatic.com/firebasejs/10.14.1';
 
@@ -718,6 +718,7 @@ function render(q) {
         <div class="qv-meta">
           <h1>${esc(docTitle(q))}</h1>
           <p class="qv-ref">${esc(ref)}</p>
+          ${c.poNumber ? `<p class="qv-date">PO number: <strong>${esc(c.poNumber)}</strong></p>` : ''}
           <p class="qv-date">${esc(fmtDate(q.createdAt))}</p>
         </div>
       </div>
@@ -1030,7 +1031,9 @@ function includedList(p) {
 function quoteDetails(p) {
     const q = p.q;
     const row = (dt, dd) => '<div><dt>' + dt + '</dt><dd>' + dd + '</dd></div>';
-    const issued = q.createdAt ? row('Issued', esc(fmtDate(q.createdAt))) : '';
+    const issued =
+        (q.createdAt ? row('Issued', esc(fmtDate(q.createdAt))) : '') +
+        (q.customer && q.customer.poNumber ? row('PO number', esc(q.customer.poNumber)) : '');
     let details;
     if (q.kind === 'invoice') {
         const m = paymentFacts(q);

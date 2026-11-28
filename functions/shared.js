@@ -450,6 +450,7 @@ function sanitizeQuote(q) {
         eventType: text(q.customer && q.customer.eventType, 40),
         eventDate: text(q.customer && q.customer.eventDate, 60),
         eventVenue: text(q.customer && q.customer.eventVenue, 200), // venue (customer details form)
+        poNumber: text(q.customer && q.customer.poNumber, 60), // the customer's purchase order number
         eventStartTime: text(q.customer && q.customer.eventStartTime, 20), // when the event starts - we work out bump-in from it
         eventEndTime: text(q.customer && q.customer.eventEndTime, 20),
         soundcheckTime: text(q.customer && q.customer.soundcheckTime, 20),

@@ -51,6 +51,7 @@ function blankQuote() {
             eventName: '',
             eventDate: '',
             eventVenue: '',
+            poNumber: '', // the customer's purchase order number - shown on the quote / invoice
             soundcheckTime: '',
             eventStartTime: '',
             eventEndTime: '',
@@ -958,6 +959,7 @@ function quoteBuilderHtml() {
               ${quoteDraft.isTemplate ? metaRow('Template', `<strong>${esc(quoteDraft.templateName || 'Untitled')}</strong>`) : metaRow(docWord + ' number', `<strong>${esc(num)}</strong>`)}
               ${metaRow('Status', pill('Draft'))}
               ${metaRow('Created', esc(created))}
+              ${metaRow('PO number', `<input class="qb-min" data-qc="poNumber" value="${attr(c.poNumber || '')}" placeholder="Customer's PO number (if they need one)">`)}
               ${metaRow('Event / Job', `<input class="qb-min" data-qc="eventName" value="${attr(c.eventName)}" placeholder="Event name">`)}
               ${metaRow(
                   'Event type',

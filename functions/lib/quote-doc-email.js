@@ -51,7 +51,11 @@ function docLabel(q) {
     opts.subject / opts.heading / opts.message: his edits (plain text) win.
     An update lists what changed since the last send (lib/quote-changes.js). */
 function wording(q, opts = {}) {
-    const ref = q.kind === 'invoice' ? q.invoiceNumber || q.number : q.number;
+    // the customer's purchase order number, if they gave one ("4471" or "PO-4471" -> "PO 4471" / "PO-4471")
+    const poRaw = String((q.customer && q.customer.poNumber) || '').trim();
+    const po = poRaw ? ', ' + (/^PO\b/i.test(poRaw) ? poRaw : 'PO ' + poRaw) : '';
+    const docRef = q.kind === 'invoice' ? q.invoiceNumber || q.number : q.number;
+    const ref = docRef + po;
     const who = greetName(q.customer && q.customer.name);
     const ev = q.customer && q.customer.eventName ? ' for ' + q.customer.eventName : '';
     const ch = whatChanged(q, opts);
@@ -66,7 +70,7 @@ function wording(q, opts = {}) {
             .trim()
             .slice(0, max) || d;
     return {
-        subject: pick(opts.subject, `Your ${opts.updated ? 'updated ' : ''}${docLabel(q)} ${ref} from SoundzGood`, 200),
+        subject: pick(opts.subject, `Your ${opts.updated ? 'updated ' : ''}${docLabel(q)} ${docRef}${po} from SoundzGood`, 200),
         heading: pick(opts.heading, `Your ${docLabel(q)} ${opts.updated ? 'has been updated' : 'is ready'}`, 120),
         message: pick(
             opts.message,

@@ -140,6 +140,7 @@ function renderInvoice(q, site, pdf) {
     const d = dues(q);
     const link = linkOf(site, q);
     const rows = [[d.nowLabel, money(d.nowCents)]];
+    if (q.customer && q.customer.poNumber) rows.unshift(['PO number', q.customer.poNumber]);
     if (d.balanceCents > 0) rows.push(['Balance ' + money(d.balanceCents), 'due ' + prettyDay(d.balanceDay)]);
     const html = wrap(
         'Your tax invoice',
@@ -179,6 +180,7 @@ function renderReceipt(q, site, r) {
         ['Paid ' + prettyDay(r.day), money(r.cents)],
         ['Paid by', r.method === 'card' ? 'Card' : 'Bank transfer'],
         ['Invoice', ref],
+        ...(q.customer && q.customer.poNumber ? [['PO number', q.customer.poNumber]] : []),
         ['Total', money(d.total) + ' - paid so far ' + money(d.paid)]
     ];
     rows.push(
