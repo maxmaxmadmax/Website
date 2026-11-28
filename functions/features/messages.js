@@ -602,7 +602,7 @@ exports.adminPreviewClientEmail = onCall(async (request) => {
             if (!one.exists) throw new HttpsError('not-found', 'That quote was not found.');
             const d = one.data();
             // same edits and 'updated' wording that Send uses
-            const updated = d.status !== 'approved' && !!(d.sentAt || d.lastEmailedAt || d.emailCount);
+            const updated = d.status !== 'approved' && !!(d.sentAt || d.lastEmailedAt || d.emailCount || d.sentSnapshot);
             const { subject, heading, message } = request.data || {};
             const out = renderQuoteLinkEmail(d, SITE_URL + '/quote?t=' + (d.token || ''), { subject, heading, message, updated });
             const c = d.customer || {};

@@ -639,7 +639,7 @@ exports.adminSendQuote = onCall({ secrets: [SMTP_USER, SMTP_PASS] }, async (requ
     if (q.status === 'draft') throw new HttpsError('failed-precondition', 'Approve the estimate as a quote first.');
     if (q.isTemplate) throw new HttpsError('failed-precondition', "This is a template - it can't be sent.");
     const link = SITE_URL + '/quote?t=' + q.token;
-    const updated = q.status !== 'approved' && !!(q.sentAt || q.lastEmailedAt || q.emailCount); // went out before
+    const updated = q.status !== 'approved' && !!(q.sentAt || q.lastEmailedAt || q.emailCount || q.sentSnapshot); // went out before
     const mail = await sendQuoteLinkEmail(q, link, { subject, heading, message, updated });
 
     const update = { updatedAt: FieldValue.serverTimestamp() };
@@ -655,6 +655,8 @@ exports.adminSendQuote = onCall({ secrets: [SMTP_USER, SMTP_PASS] }, async (requ
         // the booking fee is locked at what the customer was quoted (Max, 28 Nov 2026)
         if (!Number.isFinite(q.feeLockedCents))
             update.feeLockedCents = ((q.lines || []).find((l) => l.type === 'fee') || { unitCents: 0 }).unitCents || 0;
+        // a copy of what they were sent: the next send lists what changed since (lib/quote-changes.js)
+        update.sentSnapshot = require('../lib/quote-changes').snapshot(q);
     }
     await ref.update(update);
     return mail;

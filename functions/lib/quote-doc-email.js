@@ -48,11 +48,23 @@ function docLabel(q) {
 
 /*  The words Max can change in Preview & send: subject, heading and message.
     opts.updated: it went out before, so the wording says "updated".
-    opts.subject / opts.heading / opts.message: his edits (plain text) win. */
+    opts.subject / opts.heading / opts.message: his edits (plain text) win.
+    An update lists what changed since the last send (lib/quote-changes.js). */
 function wording(q, opts = {}) {
     const ref = q.kind === 'invoice' ? q.invoiceNumber || q.number : q.number;
     const who = (q.customer && q.customer.name) || 'there';
     const ev = q.customer && q.customer.eventName ? ' for ' + q.customer.eventName : '';
+    const { changes, money: dollars } = require('./quote-changes');
+    const ch = opts.updated ? changes(q.sentSnapshot, q) : null;
+    const was = q.sentSnapshot && q.sentSnapshot.totalCents;
+    const changed =
+        ch && ch.length
+            ? '\n\nWhat’s changed:\n' +
+              ch.map((c) => '- ' + c).join('\n') +
+              '\n\nNew total: ' +
+              dollars(q.totalCents) +
+              (was && was !== q.totalCents ? ' (was ' + dollars(was) + ')' : '')
+            : '';
     const pick = (v, d, max) =>
         String(v || '')
             .trim()
@@ -64,7 +76,7 @@ function wording(q, opts = {}) {
             opts.message,
             `Hi ${who},
 
-Here's your ${opts.updated ? 'updated ' : ''}${docLabel(q)}${ev} (${ref}).`,
+Here's your ${opts.updated ? 'updated ' : ''}${docLabel(q)}${ev} (${ref}).${changed}`,
             3000
         )
     };
