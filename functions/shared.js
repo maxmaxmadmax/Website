@@ -541,6 +541,13 @@ function sanitizeQuote(q) {
             setup: Math.round(Math.max(0, Math.min(48, Number(q.labourHrs && q.labourHrs.setup) || 0)) * 2) / 2,
             pack: Math.round(Math.max(0, Math.min(48, Number(q.labourHrs && q.labourHrs.pack) || 0)) * 2) / 2
         },
+        // the times we were there, "HH:MM" (shown on the quote)
+        labourTimes: ['setup', 'pack'].reduce((o, k) => {
+            const t = (q.labourTimes && q.labourTimes[k]) || {};
+            const ok = (v) => (/^\d{2}:\d{2}$/.test(String(v || '')) ? String(v) : '');
+            o[k] = { from: ok(t.from), to: ok(t.to) };
+            return o;
+        }, {}),
         delivery: {
             town: text(q.delivery && q.delivery.town, 80),
             km: Math.max(0, Math.round(Number(q.delivery && q.delivery.km) || 0))

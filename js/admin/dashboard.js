@@ -10,9 +10,9 @@
    counts in the month it was last paid (lastPaidAt / paidAt / acceptedAt).
    ========================================================================== */
 
-import { isBooked, pickLineProgress } from './stock.js?v=886';
-import { stageOf, lateFeeDue } from './sales-pipeline.js?v=886';
-import { SPONSOR_LEVELS, SPONSOR_GOAL_CENTS } from '../site/sponsor-data.js?v=886';
+import { isBooked, pickLineProgress } from './stock.js?v=887';
+import { stageOf, lateFeeDue } from './sales-pipeline.js?v=887';
+import { SPONSOR_LEVELS, SPONSOR_GOAL_CENTS } from '../site/sponsor-data.js?v=887';
 
 const LEVEL = Object.fromEntries(SPONSOR_LEVELS.map((l) => [l.key, l]));
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
