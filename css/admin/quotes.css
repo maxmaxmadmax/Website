@@ -107,6 +107,13 @@
 .qb-labhrs input {
     width: 64px;
 }
+.qb-labtimes {
+    flex-wrap: wrap; /* From / To drop-downs wrap rather than spill out of the column */
+}
+.qb-labtimes select {
+    width: 92px;
+    min-width: 0;
+}
 .qb-labauto {
     color: var(--ad-faint);
     font-size: 0.75rem;

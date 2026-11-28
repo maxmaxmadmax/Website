@@ -1497,6 +1497,17 @@ function costBreakdown(lines, centsOf, categoryOf) {
     return COST_GROUP_ORDER.filter((g) => sums[g]).map((g) => ({ name: g, cents: sums[g] }));
 }
 
+/*  Setup / pack-down From or To: a drop-down in 30-minute steps (we charge by the half hour). */
+const HALF_HOURS = Array.from({ length: 48 }, (_, i) => String(Math.floor(i / 2)).padStart(2, '0') + (i % 2 ? ':30' : ':00'));
+function halfHourSelect(key, end) {
+    const cur = ((quoteDraft.labourTimes || {})[key] || {})[end] || '';
+    return (
+        `<select data-qlabtime="${key}" data-end="${end}"><option value="">${end === 'from' ? 'From' : 'To'}</option>` +
+        HALF_HOURS.map((t) => `<option value="${t}"${t === cur ? ' selected' : ''}>${clock12(t)}</option>`).join('') +
+        '</select>'
+    );
+}
+
 function renderQuoteTotals() {
     const host = document.getElementById('q-totals');
     if (!host) return;
@@ -1522,7 +1533,7 @@ function renderQuoteTotals() {
                       (p) => `
     <div class="qb-labpart${off[p.key] ? ' is-off' : ''}">
       <span><label class="qb-labpick"><input type="checkbox" data-qlaboff="${p.key}"${off[p.key] ? '' : ' checked'}> <b>${esc(p.lineName)}</b></label><em>${esc(p.lineDesc)}</em>
-        ${off[p.key] ? '' : `<span class="qb-labhrs">From <input type="time" data-qlabtime="${p.key}" data-end="from" value="${attr(((quoteDraft.labourTimes || {})[p.key] || {}).from || '')}"> to <input type="time" data-qlabtime="${p.key}" data-end="to" value="${attr(((quoteDraft.labourTimes || {})[p.key] || {}).to || '')}"></span>`}
+        ${off[p.key] ? '' : `<span class="qb-labhrs qb-labtimes">${halfHourSelect(p.key, 'from')} to ${halfHourSelect(p.key, 'to')}</span>`}
         ${off[p.key] ? '' : `<label class="qb-labhrs">Hours <input type="number" min="0" max="48" step="0.5" data-qlabhrs="${p.key}" value="${p.hours}">${(quoteDraft.labourHrs || {})[p.key] ? ' <span class="qb-labauto">set by you &middot; 0 = auto</span>' : ' <span class="qb-labauto">auto</span>'}</label>`}
         ${p.key === 'pack' && !off.pack ? `<label class="qb-labday">Pack-down day <input type="date" data-qpackdate value="${attr(quoteDraft.labourPackDate || '')}"></label>` : ''}
         ${off[p.key] ? '' : `<label class="qb-labph"><input type="checkbox" data-qlabph="${p.key}"${ph[p.key] ? ' checked' : ''}> Public holiday</label>`}</span>
