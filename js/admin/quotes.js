@@ -65,6 +65,7 @@ function blankQuote() {
         labourPH: { setup: false, pack: false }, // "public holiday" ticks for setup / pack-down day
         labourOff: { setup: false, pack: false }, // untick setup or pack-down on its own
         labourPackDate: '', // pack-down on a different day from the last hire day
+        labourHrs: { setup: 0, pack: 0 }, // hours Max typed in; 0 = worked out from the gear
         feeExcluded: false, // 2% booking & admin fee is on by default
         deliveryTown: '', // '' = pickup / no delivery
         deliveryKm: 0, // one-way road km from Bowen
@@ -212,12 +213,14 @@ function shortDate(iso) {
 }
 
 /*  The two parts for a job. setupMins = total setup man-minutes.
-    opts: { startDate, endDate, town, holidaySetup, holidayPack }       */
+    opts: { startDate, endDate, town, holidaySetup, holidayPack, hrsSetup, hrsPack }
+    hrsSetup / hrsPack: hours Max typed in - they win over the worked-out hours. */
 function labourParts(setupMins, opts) {
     const o = opts || {};
-    const setup = Math.max(0, Math.round(setupMins || 0));
-    if (!setup) return [];
-    const pack = Math.round(setup * PACKDOWN_PCT);
+    const typed = { setup: Math.max(0, Number(o.hrsSetup) || 0), pack: Math.max(0, Number(o.hrsPack) || 0) };
+    const setup = Math.max(0, Math.round(setupMins || 0)) || typed.setup * 60;
+    if (!setup && !typed.pack) return [];
+    const pack = Math.round(setup * PACKDOWN_PCT) || typed.pack * 60;
     const start = o.startDate || '';
     const end = o.endDate || o.startDate || '';
     return [
@@ -226,7 +229,7 @@ function labourParts(setupMins, opts) {
     ]
         .filter((p) => p.mins > 0)
         .map((p) => {
-            const hours = labourHours(p.mins);
+            const hours = typed[p.key] || labourHours(p.mins);
             const rate = labourDayRate(p.date, o.town, p.force);
             const cents = Math.round(hours * LABOUR_RATE_CENTS * rate.mult);
             const hrs = hours + ' hr' + (hours === 1 ? '' : 's');
@@ -265,7 +268,9 @@ function quoteLabour(d) {
         endDate: /^\d{4}-\d{2}-\d{2}$/.test(d.labourPackDate || '') ? d.labourPackDate : d.hire && d.hire.endDate,
         town: d.deliveryTown && d.deliveryTown !== 'Other' ? d.deliveryTown : '',
         holidaySetup: ph.setup,
-        holidayPack: ph.pack
+        holidayPack: ph.pack,
+        hrsSetup: (d.labourHrs || {}).setup,
+        hrsPack: (d.labourHrs || {}).pack
     });
     const parts = allParts.filter((p) => !off[p.key]); // setup / pack-down each can be unticked
     return {
@@ -776,6 +781,7 @@ function quoteFromDoc(doc) {
         labourPH: { setup: !!(doc.labourPH && doc.labourPH.setup), pack: !!(doc.labourPH && doc.labourPH.pack) },
         labourOff: { setup: !!(doc.labourOff && doc.labourOff.setup), pack: !!(doc.labourOff && doc.labourOff.pack) },
         labourPackDate: doc.labourPackDate || '',
+        labourHrs: { setup: Number((doc.labourHrs || {}).setup) || 0, pack: Number((doc.labourHrs || {}).pack) || 0 },
         deliveryTown: (doc.delivery && doc.delivery.town) || '',
         deliveryKm: Math.max(0, Math.round((doc.delivery && doc.delivery.km) || 0)),
         notes: doc.notes || '',
@@ -1494,6 +1500,7 @@ function renderQuoteTotals() {
                       (p) => `
     <div class="qb-labpart${off[p.key] ? ' is-off' : ''}">
       <span><label class="qb-labpick"><input type="checkbox" data-qlaboff="${p.key}"${off[p.key] ? '' : ' checked'}> <b>${esc(p.lineName)}</b></label><em>${esc(p.lineDesc)}</em>
+        ${off[p.key] ? '' : `<label class="qb-labhrs">Hours <input type="number" min="0" max="48" step="0.5" data-qlabhrs="${p.key}" value="${p.hours}">${(quoteDraft.labourHrs || {})[p.key] ? ' <span class="qb-labauto">set by you &middot; 0 = auto</span>' : ' <span class="qb-labauto">auto</span>'}</label>`}
         ${p.key === 'pack' && !off.pack ? `<label class="qb-labday">Pack-down day <input type="date" data-qpackdate value="${attr(quoteDraft.labourPackDate || '')}"></label>` : ''}
         ${off[p.key] ? '' : `<label class="qb-labph"><input type="checkbox" data-qlabph="${p.key}"${ph[p.key] ? ' checked' : ''}> Public holiday</label>`}</span>
       <span>${off[p.key] ? 'off' : esc(money(p.cents))}</span>
@@ -2304,6 +2311,13 @@ function wireQuoteBuilder() {
             renderQuoteTotals();
             return;
         }
+        if (t.hasAttribute('data-qlabhrs')) {
+            // setup / pack-down hours typed in (blank or 0 = worked out from the gear)
+            const v = Math.round(Math.max(0, Math.min(48, Number(t.value) || 0)) * 2) / 2;
+            quoteDraft.labourHrs = { ...(quoteDraft.labourHrs || {}), [t.getAttribute('data-qlabhrs')]: v };
+            renderQuoteTotals();
+            return;
+        }
         if (t.hasAttribute('data-qpackdate')) {
             // pack-down on its own day
             quoteDraft.labourPackDate = t.value || '';
@@ -2789,6 +2803,7 @@ function quoteDraftForSave() {
         labourExcluded: quoteDraft.labourExcluded === true,
         labourOff: { setup: !!(quoteDraft.labourOff || {}).setup, pack: !!(quoteDraft.labourOff || {}).pack },
         labourPackDate: quoteDraft.labourPackDate || '',
+        labourHrs: { setup: Number((quoteDraft.labourHrs || {}).setup) || 0, pack: Number((quoteDraft.labourHrs || {}).pack) || 0 },
         delivery: { town: quoteDraft.deliveryTown || '', km }
     };
 }

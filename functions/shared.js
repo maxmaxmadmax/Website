@@ -536,6 +536,11 @@ function sanitizeQuote(q) {
         labourPH: { setup: !!(q.labourPH && q.labourPH.setup), pack: !!(q.labourPH && q.labourPH.pack) },
         labourOff: { setup: !!(q.labourOff && q.labourOff.setup), pack: !!(q.labourOff && q.labourOff.pack) },
         labourPackDate: /^\d{4}-\d{2}-\d{2}$/.test(String(q.labourPackDate || '')) ? String(q.labourPackDate) : '',
+        // setup / pack-down hours Max typed in (0 = worked out from the gear), half hours, max 48
+        labourHrs: {
+            setup: Math.round(Math.max(0, Math.min(48, Number(q.labourHrs && q.labourHrs.setup) || 0)) * 2) / 2,
+            pack: Math.round(Math.max(0, Math.min(48, Number(q.labourHrs && q.labourHrs.pack) || 0)) * 2) / 2
+        },
         delivery: {
             town: text(q.delivery && q.delivery.town, 80),
             km: Math.max(0, Math.round(Number(q.delivery && q.delivery.km) || 0))

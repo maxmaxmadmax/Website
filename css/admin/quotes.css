@@ -95,6 +95,22 @@
     height: 1123px;
     border: 0;
 }
+/* setup / pack-down: hours Max can type in, 0 goes back to the worked-out hours */
+.qb-labhrs {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 4px;
+    font-size: 0.78rem;
+    color: var(--ad-muted);
+}
+.qb-labhrs input {
+    width: 64px;
+}
+.qb-labauto {
+    color: var(--ad-faint);
+    font-size: 0.75rem;
+}
 .qb-back {
     background: none;
     border: none;
