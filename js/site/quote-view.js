@@ -24,9 +24,9 @@
 
 /* ---------- 1  Setup ---------- */
 
-import { TERMS, TERMS_INTRO, termBodyHtml } from './terms-data.js?v=889';
-import { DJ_TERMS, DJ_TERMS_INTRO } from './dj-terms-data.js?v=889'; // DJ / entertainment quotes
-import { firebaseConfig, functionsRegion, isFirebaseConfigured } from './firebase-config.js?v=889';
+import { TERMS, TERMS_INTRO, termBodyHtml } from './terms-data.js?v=890';
+import { DJ_TERMS, DJ_TERMS_INTRO } from './dj-terms-data.js?v=890'; // DJ / entertainment quotes
+import { firebaseConfig, functionsRegion, isFirebaseConfigured } from './firebase-config.js?v=890';
 
 const SDK = 'https://www.gstatic.com/firebasejs/10.14.1';
 
@@ -175,11 +175,13 @@ function sumLines(lines, days) {
     return lines.reduce((t, l) => t + lineAmount(l, days), 0);
 }
 
-/*  Total crew hours, read off each labour line ("2.5 hrs @ $80/hr ..."). */
+/*  Total crew hours, read off each labour line ("2.5 hrs @ $80/hr ..." or, with
+    the times we were there, "8:00am–11:30am · 3.5 hrs @ $80/hr ..."). */
+const LABOUR_HRS = /(^|· )([\d.]+) hrs?\b/;
 function labourHours(lines) {
     return lines
         .filter((l) => l.type === 'labour')
-        .reduce((t, l) => t + (parseFloat((/^([\d.]+) hrs?\b/.exec(l.description || '') || [])[1]) || 0), 0);
+        .reduce((t, l) => t + (parseFloat((LABOUR_HRS.exec(l.description || '') || [])[2]) || 0), 0);
 }
 
 /*  What the quote adds up to, by kind of line (cents ex GST). */
@@ -351,7 +353,13 @@ function crewDesc(l) {
     if (l.type === 'labour') {
         const what = /^pack-?down/i.test(String(l.name || '')) ? 'System Pack Down' : 'System Setup';
         // older lines missed the $ ("@ 85/hr")
-        return what + ' · ' + d.replace(/^([\d.]+) hrs?\b/, '$1 crew hours').replace(/@ (\d+(?:\.\d+)?)\/hr/, '@ $$$1/hr');
+        return (
+            what +
+            ' · ' +
+            d
+                .replace(LABOUR_HRS, (m, pre, n) => pre + n + (Number(n) === 1 ? ' crew hour' : ' crew hours'))
+                .replace(/@ (\d+(?:\.\d+)?)\/hr/, '@ $$$1/hr')
+        );
     }
     if (l.resType === 'staff') return operatorRole(String(l.name || '')) + (d ? ' · ' + d : '');
     return d;
@@ -1009,7 +1017,7 @@ function includedList(p) {
     }
     if (t.labour.length) {
         const hours = labourHours(t.labour);
-        items.push('Bump-in &amp; bump-out crew' + (hours ? ' (' + hours + ' crew hours)' : ''));
+        items.push('Bump-in &amp; bump-out crew' + (hours ? ' (' + hours + (hours === 1 ? ' crew hour)' : ' crew hours)') : ''));
     }
     // each AV / lighting technician (charged on top of bump-in and bump-out)
     const gearGroups = t.groups.map((g) => g.name);
