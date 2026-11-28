@@ -522,6 +522,11 @@ function sanitizeQuote(q) {
         discountCents: Math.max(0, Math.round(Number(q.discountCents) || 0)),
         labourExcluded: q.labourExcluded === true,
         feeExcluded: q.feeExcluded === true,
+        // booking fee locked at what the customer was quoted (null = still 2% of the job)
+        feeLockedCents:
+            Number.isFinite(Number(q.feeLockedCents)) && q.feeLockedCents !== null && q.feeLockedCents !== ''
+                ? Math.max(0, Math.round(Number(q.feeLockedCents)))
+                : null,
         superExcluded: q.superExcluded === true, // performer super off
         accomOff: q.accomOff === true, // accommodation note removed (DJ driving home)
         autoSendOnDetails: q.autoSendOnDetails === true, // send the quote when the customer fills in their details

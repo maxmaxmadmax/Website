@@ -246,7 +246,7 @@ function labourParts(setupMins, opts) {
                 cents,
                 // what the client reads, e.g. "Setup - Sat 31 Oct" / "3 hrs @ $80/hr + 25% Saturday weekend surcharge"
                 lineName: p.name + (shortDate(p.date) ? ' – ' + shortDate(p.date) : ''),
-                lineDesc: `${when}${hrs} @ ${LABOUR_RATE_CENTS / 100}/hr${loading}` // same as functions/lib/labour.js
+                lineDesc: `${when}${hrs} @ $${LABOUR_RATE_CENTS / 100}/hr${loading}` // same as functions/lib/labour.js
             };
         });
 }
@@ -343,8 +343,11 @@ function quoteDraftMoney(d) {
     const deliveryCents = quoteDeliveryCents(d);
     const beforeFee = Math.max(0, subtotal + labourCents + deliveryCents - discount);
     // BOOKING & ADMIN FEE: 2% of everything before GST, on every quote
-    // rounded to the nearest $10 so it reads cleanly
-    const feeCents = d.feeExcluded === true ? 0 : Math.round((beforeFee * BOOKING_FEE_PCT) / 100 / 1000) * 1000;
+    // rounded to the nearest $10 so it reads cleanly. Once the quote has gone
+    // to the customer it's LOCKED at what they were quoted (Max, 28 Nov 2026).
+    const feeLocked = Number.isFinite(d.feeLockedCents);
+    const feeCents =
+        d.feeExcluded === true ? 0 : feeLocked ? d.feeLockedCents : Math.round((beforeFee * BOOKING_FEE_PCT) / 100 / 1000) * 1000;
     const perfCents = (d.lines || []).filter((l) => !l.superLine && isPerfLine(l)).reduce((n, l) => n + quoteLineCents(l, docDays), 0);
     const superCents = d.superExcluded === true ? 0 : Math.round((perfCents * SUPER_PCT) / 100);
     const net = beforeFee + feeCents + superCents;
@@ -800,6 +803,12 @@ function quoteFromDoc(doc) {
         labourOff: { setup: !!(doc.labourOff && doc.labourOff.setup), pack: !!(doc.labourOff && doc.labourOff.pack) },
         labourPackDate: doc.labourPackDate || '',
         labourHrs: { setup: Number((doc.labourHrs || {}).setup) || 0, pack: Number((doc.labourHrs || {}).pack) || 0 },
+        // the fee the customer was quoted: saved lock, else (already sent / accepted / invoiced) the fee line it went out with
+        feeLockedCents: Number.isFinite(doc.feeLockedCents)
+            ? doc.feeLockedCents
+            : ['sent', 'accepted', 'invoiced', 'paid'].includes(doc.status)
+              ? ((doc.lines || []).find((l) => l.type === 'fee') || { unitCents: 0 }).unitCents
+              : null,
         labourTimes: {
             setup: { ...{ from: '', to: '' }, ...((doc.labourTimes || {}).setup || {}) },
             pack: { ...{ from: '', to: '' }, ...((doc.labourTimes || {}).pack || {}) }
@@ -1569,7 +1578,7 @@ function renderQuoteTotals() {
     // 2% booking & admin fee row, with an on/off tick
     const feeRow = `
     <div class="qb-sumrow">
-      <span><label class="qb-labtoggle"><input type="checkbox" data-qfee${quoteDraft.feeExcluded ? '' : ' checked'}> Booking &amp; admin fee</label></span>
+      <span><label class="qb-labtoggle"><input type="checkbox" data-qfee${quoteDraft.feeExcluded ? '' : ' checked'}> Booking &amp; admin fee</label>${Number.isFinite(quoteDraft.feeLockedCents) ? '<em class="qb-labnote">locked at the quoted amount</em>' : ''}</span>
       <span class="${quoteDraft.feeExcluded ? 'qb-laboff' : ''}">${quoteDraft.feeExcluded ? 'off' : esc(money(m.feeCents))}</span>
     </div>`;
     // performer super row, with an on/off tick
@@ -2850,6 +2859,7 @@ function quoteDraftForSave() {
         labourPackDate: quoteDraft.labourPackDate || '',
         labourHrs: { setup: Number((quoteDraft.labourHrs || {}).setup) || 0, pack: Number((quoteDraft.labourHrs || {}).pack) || 0 },
         labourTimes: quoteDraft.labourTimes || {},
+        feeLockedCents: Number.isFinite(quoteDraft.feeLockedCents) ? quoteDraft.feeLockedCents : null,
         delivery: { town: quoteDraft.deliveryTown || '', km }
     };
 }

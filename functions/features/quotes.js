@@ -652,6 +652,9 @@ exports.adminSendQuote = onCall({ secrets: [SMTP_USER, SMTP_PASS] }, async (requ
         update.lastEmailedAt = FieldValue.serverTimestamp();
         update.lastEmailedTo = String(q.customer.email || '') + (q.customer.ccEmail ? ' (cc ' + q.customer.ccEmail + ')' : '');
         update.emailCount = FieldValue.increment(1);
+        // the booking fee is locked at what the customer was quoted (Max, 28 Nov 2026)
+        if (!Number.isFinite(q.feeLockedCents))
+            update.feeLockedCents = ((q.lines || []).find((l) => l.type === 'fee') || { unitCents: 0 }).unitCents || 0;
     }
     await ref.update(update);
     return mail;
