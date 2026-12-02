@@ -649,13 +649,14 @@ function reminderInfo(q) {
     const total = quoteGrandTotal(q);
     const paid = Math.max(0, Math.round(q.amountPaidCents || 0));
     const owing = Math.max(0, total - paid);
-    const dueDay = addDaysISO(q.hire && q.hire.startDate, -7);
-    const fullNow = q.payFull === true || (!!dueDay && dueDay <= brisbaneToday()) || q.bankPlan === 'full';
+    const sale = q.customer && q.customer.eventType === 'sale'; // sale / install: balance 7 days AFTER the install
+    const dueDay = addDaysISO(q.hire && q.hire.startDate, sale ? 7 : -7);
+    const fullNow = q.payFull === true || (!sale && !!dueDay && dueDay <= brisbaneToday()) || q.bankPlan === 'full';
     if (!paid && !fullNow) {
         const pct = q.depositPct || QUOTE_DEPOSIT_PCT;
         return {
-            dueCents: Math.round((total * pct) / 100),
-            dueLabel: pct + '% deposit due now',
+            dueCents: Number.isFinite(q.depositCents) ? q.depositCents : Math.round((total * pct) / 100),
+            dueLabel: Number.isFinite(q.depositCents) ? 'Deposit due now' : pct + '% deposit due now',
             isDeposit: true,
             balanceDue: dueDay ? prettyDay(dueDay) : ''
         };

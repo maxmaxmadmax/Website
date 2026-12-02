@@ -504,6 +504,12 @@ function sanitizeQuote(q) {
             if (l.perf === true) line.perf = true; // the DJ's performance fee (super is worked out on it)
             if (l.superLine === true) line.superLine = true; // the performer super line itself
             if (l.accom === true) line.accom = true; // "accommodation provided by the venue" note
+            // SALE / INSTALL item: supplier + your cost stay in admin (getQuote strips them)
+            if (l.sale === true) {
+                line.sale = true;
+                line.supplier = text(l.supplier, 80);
+                line.costCents = Math.max(0, Math.round(Number(l.costCents) || 0));
+            }
             // CREW & VEHICLES (from Crew & Vehicles): their own subtotal, never gear
             if (['staff', 'vehicle', 'trailer'].includes(l.resType)) {
                 line.resType = l.resType;
@@ -527,6 +533,11 @@ function sanitizeQuote(q) {
         feeLockedCents:
             Number.isFinite(Number(q.feeLockedCents)) && q.feeLockedCents !== null && q.feeLockedCents !== ''
                 ? Math.max(0, Math.round(Number(q.feeLockedCents)))
+                : null,
+        // sale / install deposit (incl GST): equipment + 50% of the rest; null = the usual 50%
+        depositCents:
+            q.depositCents != null && q.depositCents !== '' && Number.isFinite(Number(q.depositCents))
+                ? Math.max(0, Math.round(Number(q.depositCents)))
                 : null,
         superExcluded: q.superExcluded === true, // performer super off
         accomOff: q.accomOff === true, // accommodation note removed (DJ driving home)

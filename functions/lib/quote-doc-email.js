@@ -175,11 +175,15 @@ function html(q, link, opts = {}) {
       <p style="margin:0 0 20px;font-size:14px;color:#555;line-height:1.6;">${how.after}</p>`
               : ''
       }
-      <div style="border:1px solid #eee;border-radius:10px;padding:14px 18px;margin:0 0 20px;">
+      ${
+          (q.customer || {}).eventType === 'sale'
+              ? ''
+              : `<div style="border:1px solid #eee;border-radius:10px;padding:14px 18px;margin:0 0 20px;">
         <p style="margin:0 0 4px;font-size:15px;font-weight:bold;color:#111;">Share the itemised gear list</p>
         <p style="margin:0 0 10px;font-size:13px;color:#555;line-height:1.5;">It lists the exact make and model of everything we&rsquo;re supplying &mdash; amps, in-ears, microphones and cables. Add your venue manager, event coordinator, band or tech and we&rsquo;ll email it to them when you accept your quote, and again 3 days before your event.</p>
         <a href="${esc(link)}#qp-team" style="color:#ff6b00;font-weight:bold;font-size:14px;text-decoration:none;">Add your team &rarr;</a>
-      </div>
+      </div>`
+      }
       <p style="margin:0 0 20px;font-size:15px;color:#111;line-height:1.6;">
         Any questions, just reply to this email.<br><br>
         Cheers,<br>Max<br>SoundzGood Whitsundays &middot; 0422 393 022

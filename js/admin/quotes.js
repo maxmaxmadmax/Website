@@ -23,8 +23,35 @@ const EVENT_TYPES = {
     private: 'Private party',
     sporting: 'Sporting event',
     touring: 'Touring band / gig',
-    dj: 'DJ / Entertainment' // pub nights + DJ gigs
+    dj: 'DJ / Entertainment', // pub nights + DJ gigs
+    sale: 'Sale / Install' // selling and installing gear (Max, 2 Dec 2026)
 };
+/*  SALE / INSTALL: sale items (supplier, your cost, RRP), installation by the
+    hour, deposit = equipment + 50% of the rest, balance 7 days after the install. */
+const isSale = (d) => ((d && d.customer) || {}).eventType === 'sale';
+const INSTALL_RATE_CENTS = 11000; // $110/hr
+const INSTALL_MIN_HRS = 2;
+const SALE_TERMS = [
+    'Supply & installation:',
+    '- Payment: the equipment plus 50% of the installation is due when you accept, so we can order your equipment. The balance is due within 7 days of the installation being completed.',
+    "- Special-order equipment is ordered for you and can't be refunded or returned once ordered.",
+    "- Warranty: 12 months on our installation workmanship. Equipment is covered by the manufacturer's warranty."
+].join('\n');
+/*  "Margin $498 (28%)" for a sale line - only Max sees it. */
+function saleMargin(l) {
+    const each = Math.round(l.unitCents || 0) - Math.round(l.costCents || 0);
+    const pct = l.unitCents ? Math.round((each / l.unitCents) * 100) : 0;
+    return 'Margin ' + money(each * Math.max(0, l.qty || 0)) + (l.unitCents ? ' (' + pct + '%)' : '');
+}
+/*  Deposit for a sale / install (incl GST): the equipment + 50% of everything else. */
+function saleDeposit(d) {
+    if (!isSale(d)) return null;
+    const m = quoteDraftMoney(d);
+    if (!m.netCents) return 0;
+    const gear = (d.lines || []).filter((l) => l.sale).reduce((n, l) => n + quoteLineCents(l, 1), 0);
+    const share = Math.min(1, (gear + (m.netCents - gear) / 2) / m.netCents);
+    return Math.round(m.totalCents * share);
+}
 function guessEventType(name) {
     const n = String(name || '').toLowerCase();
     if (/\bdj\b|entertainment/.test(n)) return 'dj';
@@ -220,6 +247,7 @@ function shortDate(iso) {
     times: { setup: {from, to}, pack: {from, to} } - shown on the quote, e.g. "8:00am-11:30am". */
 function labourParts(setupMins, opts) {
     const o = opts || {};
+    if (o.install) return installParts(o); // sale / install jobs
     const typed = { setup: Math.max(0, Number(o.hrsSetup) || 0), pack: Math.max(0, Number(o.hrsPack) || 0) };
     const setup = Math.max(0, Math.round(setupMins || 0)) || typed.setup * 60;
     if (!setup && !typed.pack) return [];
@@ -265,6 +293,30 @@ function hoursBetween(from, to) {
     return Math.ceil(d / 30) / 2;
 }
 
+/*  SALE / INSTALL: one "Installation" part - hours typed in (min 2) at the install rate. */
+function installParts(o) {
+    const hours = Math.max(INSTALL_MIN_HRS, Math.round((Number(o.hrsSetup) || INSTALL_MIN_HRS) * 2) / 2);
+    const rate = labourDayRate(o.startDate, o.town, o.holidaySetup);
+    const tm = (o.times || {}).setup || {};
+    const when = tm.from && tm.to ? clock12(tm.from) + '–' + clock12(tm.to) + ' · ' : '';
+    const loading = rate.mult === 1 ? '' : ' + ' + Math.round((rate.mult - 1) * 100) + '% ' + rate.label;
+    return [
+        {
+            key: 'setup',
+            name: 'Installation',
+            date: o.startDate || '',
+            mins: hours * 60,
+            force: !!o.holidaySetup,
+            hours,
+            mult: rate.mult,
+            rateLabel: rate.label,
+            cents: Math.round(hours * INSTALL_RATE_CENTS * rate.mult),
+            lineName: 'Installation' + (shortDate(o.startDate) ? ' – ' + shortDate(o.startDate) : ''),
+            lineDesc: when + hours + ' hrs @ $' + INSTALL_RATE_CENTS / 100 + '/hr' + loading + ' (' + INSTALL_MIN_HRS + ' hr minimum)'
+        }
+    ];
+}
+
 function quoteSetupMins(d) {
     const byId = invByIdMap();
     let mins = 0;
@@ -289,7 +341,8 @@ function quoteLabour(d) {
         holidayPack: ph.pack,
         hrsSetup: (d.labourHrs || {}).setup,
         hrsPack: (d.labourHrs || {}).pack,
-        times: d.labourTimes
+        times: d.labourTimes,
+        install: isSale(d)
     });
     const parts = allParts.filter((p) => !off[p.key]); // setup / pack-down each can be unticked
     return {
@@ -857,7 +910,7 @@ function quoteBuilderHtml() {
     if (isInvoice) docWord = 'Tax Invoice';
     else if (status === 'draft') docWord = 'Estimate';
     const num = doc ? (isInvoice && doc.invoiceNumber ? doc.invoiceNumber : doc.number) : 'New';
-    const created = doc && doc.createdAt ? dateShort(doc.createdAt) : dateShort(Math.floor(Date.now() / 1000));
+    const created = dateShort((doc && doc.createdAt) || Date.now()); // a new quote: today (dateShort takes ms or a timestamp)
     const c = quoteDraft.customer;
     const h = quoteDraft.hire;
 
@@ -972,12 +1025,28 @@ function quoteBuilderHtml() {
               )}
               ${c.eventType === 'custom' ? metaRow('Photo', posterBoxHtml()) : ''}
               ${metaRow('Venue', `<input class="qb-min" data-qc="eventVenue" value="${attr(c.eventVenue || '')}" placeholder="Venue / address">`)}
-              ${metaRow('Event date', `<input type="date" class="qb-min" data-qevdate value="${attr(isoFromPretty(c.eventDate) || (quoteDraft.hire && quoteDraft.hire.startDate) || '')}">`)}
-              ${metaRow('Soundcheck', `<input type="time" class="qb-min" data-qc="soundcheckTime" value="${attr(c.soundcheckTime || '')}">`)}
-              ${metaRow('Event starts', `<input type="time" class="qb-min" data-qc="eventStartTime" value="${attr(c.eventStartTime || '')}">`)}
-              ${metaRow('Event ends', `<input type="time" class="qb-min" data-qc="eventEndTime" value="${attr(c.eventEndTime || '')}">`)}
-              ${metaRow('Hire period', `<span class="qb-hp">${hirePeriod}</span>`)}
-              ${metaRow('Days charged', `<input class="qb-min qb-min-num" type="number" min="1" step="1" data-qh="days" value="${attr(h.days)}">`)}
+              ${metaRow(isSale(quoteDraft) ? 'Install date' : 'Event date', `<input type="date" class="qb-min" data-qevdate value="${attr(isoFromPretty(c.eventDate) || (quoteDraft.hire && quoteDraft.hire.startDate) || '')}">`)}
+              ${
+                  isSale(quoteDraft)
+                      ? '' // sale / install: no soundcheck, event times or hire days
+                      : metaRow(
+                            'Soundcheck',
+                            `<input type="time" class="qb-min" data-qc="soundcheckTime" value="${attr(c.soundcheckTime || '')}">`
+                        ) +
+                        metaRow(
+                            'Event starts',
+                            `<input type="time" class="qb-min" data-qc="eventStartTime" value="${attr(c.eventStartTime || '')}">`
+                        ) +
+                        metaRow(
+                            'Event ends',
+                            `<input type="time" class="qb-min" data-qc="eventEndTime" value="${attr(c.eventEndTime || '')}">`
+                        ) +
+                        metaRow('Hire period', `<span class="qb-hp">${hirePeriod}</span>`) +
+                        metaRow(
+                            'Days charged',
+                            `<input class="qb-min qb-min-num" type="number" min="1" step="1" data-qh="days" value="${attr(h.days)}">`
+                        )
+              }
             </div>
           </div>
         </div>
@@ -1038,6 +1107,7 @@ function quoteBuilderHtml() {
                        placeholder="&#128269;  Search inventory, crew or a vehicle&hellip;">
                 <div class="qb-results" id="q-inv-results" hidden></div>
               </div>
+              ${isSale(quoteDraft) ? '<button type="button" class="ad-btn ad-btn-small ad-btn-primary" id="q-add-sale">+ Sale item</button>' : ''}
               <button type="button" class="ad-btn ad-btn-small" id="q-add-custom">+ Custom item</button>
               <button type="button" class="ad-btn ad-btn-small" id="q-add-disc">&minus; Discount</button>
             </div>
@@ -1385,6 +1455,25 @@ function renderQuoteLines() {
         </div>`;
         }
 
+        // SALE ITEM: name, supplier, your cost, qty, RRP - margin shown to you only
+        if (l.sale) {
+            return `
+      <div class="qb-row is-sale" data-ql="${i}" data-top>
+        <div class="qb-cell qb-c-grip"><span class="qb-grip" title="Drag to reorder">&#10303;</span></div>
+        <div class="qb-cell qb-c-desc">
+          <input class="qb-name" data-lf="name" value="${attr(l.name)}" placeholder="Item - make and model">
+          <span class="qb-sale-meta"><input data-lf="supplier" value="${attr(l.supplier || '')}" placeholder="Supplier (e.g. Store DJ)">
+            <label>Your cost $<input class="qb-num" type="number" min="0" step="1" data-lf="costCents" value="${attr(l.costCents ? l.costCents / 100 : '')}"></label>
+            <em class="qb-margin">${esc(saleMargin(l))}</em></span>
+        </div>
+        <div class="qb-cell qb-c-qty"><input class="qb-num" type="number" min="0" step="1" data-lf="qty" value="${attr(l.qty)}"></div>
+        <div class="qb-cell qb-c-rate" title="RRP - what the customer pays each"><span class="qb-inline-dollar">$</span><input class="qb-num" type="number" min="0" step="1" data-lf="unitCents" value="${attr(l.unitCents ? l.unitCents / 100 : '')}"></div>
+        <div class="qb-cell qb-c-days">&mdash;</div>
+        <div class="qb-cell qb-c-total qb-total"><span class="q-line-total">${esc(money(quoteLineCents(l, 1)))}</span></div>
+        <div class="qb-cell qb-c-x"><button type="button" class="qb-del" data-ql-del title="Remove">&times;</button></div>
+      </div>`;
+        }
+
         // Editable item / custom line.
         // staff show their own day rate (before weekend / holiday loading)
         let rate = l.unitCents ? l.unitCents / 100 : '';
@@ -1532,7 +1621,7 @@ function renderQuoteTotals() {
     const labourRow = lab.allParts.length
         ? `
     <div class="qb-sumrow qb-sumlabour">
-      <span><label class="qb-labtoggle"><input type="checkbox" data-qlabour${quoteDraft.labourExcluded ? '' : ' checked'}> Setup &amp; pack-down</label>
+      <span><label class="qb-labtoggle"><input type="checkbox" data-qlabour${quoteDraft.labourExcluded ? '' : ' checked'}> ${isSale(quoteDraft) ? 'Installation' : 'Setup &amp; pack-down'}</label>
         <em class="qb-labnote">${lab.hours} hr${lab.hours === 1 ? '' : 's'} total</em></span>
       <span class="${quoteDraft.labourExcluded || !lab.cents ? 'qb-laboff' : ''}">${quoteDraft.labourExcluded ? 'excluded' : lab.cents ? esc(money(lab.cents)) : 'off'}</span>
     </div>
@@ -1618,7 +1707,21 @@ function renderQuoteTotals() {
                 : '')
         );
     })()}
-    <div class="qb-sumrow"><span>Hire subtotal (ex GST)</span><span id="qsum-sub">${esc(money(m.subtotalCents - entCents - staffCents - vehicleCents))}</span></div>
+    <div class="qb-sumrow"><span>${isSale(quoteDraft) ? 'Equipment' : 'Hire'} subtotal (ex GST)</span><span id="qsum-sub">${esc(money(m.subtotalCents - entCents - staffCents - vehicleCents))}</span></div>
+    ${(() => {
+        // sale / install: your cost and margin on the equipment - never shown to the customer
+        const sl = (quoteDraft.lines || []).filter((l) => l.sale);
+        if (!sl.length) return '';
+        const cost = sl.reduce((n, l) => n + Math.round(l.costCents || 0) * Math.max(0, l.qty || 0), 0);
+        const rrp = sl.reduce((n, l) => n + quoteLineCents(l, 1), 0);
+        return (
+            '<div class="qb-sumrow qb-salemargin"><span>Your cost ' +
+            esc(money(cost)) +
+            ' &middot; margin ' +
+            esc(money(rrp - cost)) +
+            '<em class="qb-labnote">only you see this</em></span><span></span></div>'
+        );
+    })()}
     ${labourRow}
     ${staffCents ? '<div class="qb-sumrow"><span>Crew &amp; operators</span><span>' + esc(money(staffCents)) + '</span></div>' : ''}
     ${vehicleCents ? '<div class="qb-sumrow"><span>Vehicles</span><span>' + esc(money(vehicleCents)) + '</span></div>' : ''}
@@ -2307,6 +2410,11 @@ function wireQuoteBuilder() {
         const t = e.target;
         if (t.dataset.qc) {
             quoteDraft.customer[t.dataset.qc] = t.value;
+            if (t.dataset.qc === 'eventType' && t.value === 'sale') {
+                if (!String(quoteDraft.terms || '').trim()) quoteDraft.terms = SALE_TERMS;
+                if (!String(quoteDraft.notes || '').trim()) quoteDraft.notes = 'Free site visit and system design included.';
+                quoteDraft.hire.days = 1;
+            }
             if (t.dataset.qc === 'eventType') render();
             return;
         }
@@ -2446,13 +2554,15 @@ function wireQuoteBuilder() {
                 l.baseCents = toCents(t.value);
                 syncCrewRates();
             } // crew: their own rate, surcharges added on top
-            else if (f === 'amountCents' || f === 'unitCents' || f === 'extraDayCents') l[f] = toCents(t.value);
+            else if (f === 'amountCents' || f === 'unitCents' || f === 'extraDayCents' || f === 'costCents') l[f] = toCents(t.value);
             else if (f === 'qty') l.qty = Math.max(0, l.perf ? Math.round(Number(t.value || 0) * 4) / 4 : Math.round(Number(t.value || 0)));
             else if (f === 'days') l.days = Math.max(1, Math.round(Number(t.value || 1)));
             else l[f] = t.value;
             // update just this line's total + the grand totals, without a full re-render
             const tot = line.querySelector('.q-line-total');
             if (tot) tot.textContent = money(quoteLineCents(l, Math.max(1, Math.round(quoteDraft.hire.days || 1))));
+            const mg = line.querySelector('.qb-margin');
+            if (mg) mg.textContent = saleMargin(l); // sale item: margin follows cost / RRP / qty
             refreshProdSums();
             renderQuoteTotals();
         }
@@ -2460,6 +2570,13 @@ function wireQuoteBuilder() {
 
     // add buttons
     const days0 = () => Math.max(1, Math.round(quoteDraft.hire.days || 1));
+    const addSale = document.getElementById('q-add-sale');
+    if (addSale)
+        addSale.addEventListener('click', () => {
+            // a sale item: supplier + your cost (only you see them) and the RRP the customer pays
+            quoteDraft.lines.push({ type: 'custom', sale: true, name: '', supplier: '', costCents: 0, qty: 1, unitCents: 0, days: 1 });
+            renderQuoteLines();
+        });
     const addCustom = document.getElementById('q-add-custom');
     if (addCustom)
         addCustom.addEventListener('click', () => {
@@ -2862,6 +2979,7 @@ function quoteDraftForSave() {
         labourHrs: { setup: Number((quoteDraft.labourHrs || {}).setup) || 0, pack: Number((quoteDraft.labourHrs || {}).pack) || 0 },
         labourTimes: quoteDraft.labourTimes || {},
         feeLockedCents: Number.isFinite(quoteDraft.feeLockedCents) ? quoteDraft.feeLockedCents : null,
+        depositCents: saleDeposit(quoteDraft), // sale / install: equipment + 50% of the rest; else null (50%)
         delivery: { town: quoteDraft.deliveryTown || '', km }
     };
 }

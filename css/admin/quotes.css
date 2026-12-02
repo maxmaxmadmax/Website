@@ -118,6 +118,30 @@
     color: var(--ad-faint);
     font-size: 0.75rem;
 }
+/* sale / install items: supplier, your cost and margin under the name */
+.qb-sale-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    margin-top: 4px;
+    font-size: 0.78rem;
+    color: var(--ad-muted);
+}
+.qb-sale-meta input {
+    width: 150px;
+}
+.qb-sale-meta .qb-num {
+    width: 80px;
+}
+.qb-margin {
+    color: var(--ad-green);
+    font-style: normal;
+}
+.qb-salemargin {
+    font-size: 0.8rem;
+    color: var(--ad-green);
+}
 .qb-back {
     background: none;
     border: none;

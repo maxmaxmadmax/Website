@@ -291,7 +291,7 @@ exports.adminDepositReceived = onCall({ secrets: [SMTP_USER, SMTP_PASS] }, async
     if (!['approved', 'sent', 'accepted', 'invoiced'].includes(q.status)) {
         throw new HttpsError('failed-precondition', 'Only quotes and unpaid invoices can take a deposit.');
     }
-    const deposit = Math.round(((q.totalCents || 0) * QUOTE_DEPOSIT_PCT) / 100);
+    const deposit = Number.isFinite(q.depositCents) ? q.depositCents : Math.round(((q.totalCents || 0) * QUOTE_DEPOSIT_PCT) / 100);
     const update = {
         status: 'invoiced',
         kind: 'invoice',
@@ -705,6 +705,8 @@ exports.getQuote = onCall({ secrets: [STRIPE_SECRET_KEY] }, async (request) => {
         delete o.resourceId;
         delete o.sysOrder;
         delete o.removedParts;
+        delete o.costCents; // sale items: your cost and supplier are never shown to the customer
+        delete o.supplier;
         if (o.type === 'labour' && o.description) o.description = String(o.description).replace(/@.*$/, '').trim();
         return o;
     });
@@ -754,6 +756,7 @@ exports.getQuote = onCall({ secrets: [STRIPE_SECRET_KEY] }, async (request) => {
         paymentMethod: q.paymentMethod || '',
         amountPaidCents: q.amountPaidCents || 0,
         depositPct: QUOTE_DEPOSIT_PCT,
+        depositCents: Number.isFinite(q.depositCents) ? q.depositCents : null, // sale / install: equipment + 50% of the rest
         cardOn: !!STRIPE_SECRET_KEY.value()
     };
 });
@@ -881,10 +884,19 @@ exports.quoteCheckout = onCall({ secrets: [STRIPE_SECRET_KEY] }, async (request)
     // PAY IN FULL WITHIN 7 DAYS: the balance is due 7 days
     // before the event, so from then on there is no deposit option.
     const dueDay = addDaysISO(q.hire && q.hire.startDate, -7);
-    const fullOnly = (!!dueDay && dueDay <= brisbaneToday()) || q.payFull === true; // or "pay in full up front"
-    let amount = option === 'full' || paid > 0 || fullOnly ? owing : Math.round((total * QUOTE_DEPOSIT_PCT) / 100);
+    const sale = q.customer && q.customer.eventType === 'sale'; // sale / install: balance is due AFTER the install
+    const fullOnly = (!sale && !!dueDay && dueDay <= brisbaneToday()) || q.payFull === true; // or "pay in full up front"
+    const depositAmt = Number.isFinite(q.depositCents) ? q.depositCents : Math.round((total * QUOTE_DEPOSIT_PCT) / 100);
+    let amount = option === 'full' || paid > 0 || fullOnly ? owing : depositAmt;
     if (amount < 50) throw new HttpsError('failed-precondition', 'Nothing left to pay on this quote.');
-    const label = paid > 0 ? 'balance' : option === 'full' || fullOnly ? 'payment in full' : QUOTE_DEPOSIT_PCT + '% deposit';
+    const label =
+        paid > 0
+            ? 'balance'
+            : option === 'full' || fullOnly
+              ? 'payment in full'
+              : Number.isFinite(q.depositCents)
+                ? 'deposit'
+                : QUOTE_DEPOSIT_PCT + '% deposit';
 
     const stripe = getStripe();
     const back = SITE_URL + '/quote?t=' + token;

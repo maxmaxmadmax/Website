@@ -24,9 +24,9 @@
 
 /* ---------- 1  Setup ---------- */
 
-import { TERMS, TERMS_INTRO, termBodyHtml } from './terms-data.js?v=891';
-import { DJ_TERMS, DJ_TERMS_INTRO } from './dj-terms-data.js?v=891'; // DJ / entertainment quotes
-import { firebaseConfig, functionsRegion, isFirebaseConfigured } from './firebase-config.js?v=891';
+import { TERMS, TERMS_INTRO, termBodyHtml } from './terms-data.js?v=892';
+import { DJ_TERMS, DJ_TERMS_INTRO } from './dj-terms-data.js?v=892'; // DJ / entertainment quotes
+import { firebaseConfig, functionsRegion, isFirebaseConfigured } from './firebase-config.js?v=892';
 
 const SDK = 'https://www.gstatic.com/firebasejs/10.14.1';
 
@@ -794,7 +794,8 @@ const HERO_PHOTO = {
     private: 'private-functions.webp',
     sporting: 'sporting-events.webp',
     touring: 'touring-bands.webp',
-    dj: 'dj-entertainment.webp'
+    dj: 'dj-entertainment.webp',
+    sale: 'corporate-functions.webp' // sale / install (until there's an install photo)
 };
 
 const ICON = {
@@ -850,6 +851,7 @@ function proposalFacts(q, days, t) {
     const djGear = (q.lines || []).some((l) => !l.pubDj && (l.itemId || l.type === 'kit'));
     const djCrew = t.hasLabour;
     return {
+        isSale: type === 'sale', // sale / install: its own intro and eyebrow
         q,
         c,
         t,
@@ -914,6 +916,11 @@ function djFeatureHtml(dj) {
 }
 
 function heroIntro(p) {
+    if (p.isSale) {
+        return `<p class="qp-intro">Thanks for the opportunity to supply and install your system for ${esc(p.event)}.
+          Below is the equipment we recommend, the installation, and everything included.
+          Your site visit and system design are free.</p>`;
+    }
     if (!p.isDj) {
         return `<p class="qp-intro">Thanks for the opportunity to provide event production for ${esc(p.event)}.
           We&rsquo;ve put together the following production plan based on what we&rsquo;ve discussed.
@@ -1044,7 +1051,9 @@ function quoteDetails(p) {
         const validUntil = q.createdAt ? fmtDate(q.createdAt + QUOTE_VALID_DAYS * 86400) : '';
         const toSecure = fullOnly(q)
             ? 'Payment in full &middot; ' + money(q.totalCents || 0)
-            : pct + '% deposit &middot; ' + money(Math.round(((q.totalCents || 0) * pct) / 100));
+            : Number.isFinite(q.depositCents)
+              ? 'Deposit &middot; ' + money(q.depositCents)
+              : pct + '% deposit &middot; ' + money(Math.round(((q.totalCents || 0) * pct) / 100));
         details =
             'Quote details</p><dl>' +
             row('Quote', esc(q.number || '')) +
@@ -1078,7 +1087,7 @@ function proposalTop(q, days, totals) {
       <div class="qp-hero-photo${isDj ? ' is-dj is-stage' : ''}${poster ? ' is-custom' : ''}" style="--qp-photo:url('${photo}')">
         ${poster ? '<div class="qp-hero-blur"></div><img class="qp-hero-img" src="' + esc(poster) + '" alt="">' : ''}
         <div class="qp-hero-in">
-          <p class="qp-eyebrow">${isDj ? esc(venueName || 'Entertainment booking') : 'Event production proposal'}</p>
+          <p class="qp-eyebrow">${isDj ? esc(venueName || 'Entertainment booking') : isSaleJob(q) ? 'Supply &amp; installation proposal' : 'Event production proposal'}</p>
           <h1>${isDj ? 'SoundzGood Entertainment' : esc(p.event)}</h1>
           ${isDj && dj ? '<p class="qp-dj-line">Live: <b>' + esc(dj.name) + '</b></p>' : ''}
           <p class="qp-when">${when ? svgIcon('Date') + esc(when) : ''}${town ? '<br>' + svgIcon('Pin') + esc(town) : ''}</p>
@@ -1110,12 +1119,15 @@ function proposalTop(q, days, totals) {
 /*  PAY IN FULL WITHIN 7 DAYS. The balance is due 7 days before the event, so
     once that day arrives there is no deposit option - only payment in full.
     The server (quoteCheckout) enforces the same rule. */
+/*  Balance due: 7 days before the event - or, for a sale / install, 7 days AFTER it. */
+const isSaleJob = (q) => ((q && q.customer) || {}).eventType === 'sale';
 function balanceDueDate(q) {
-    return isoToDate(q.hire && q.hire.startDate, -7);
+    return isoToDate(q.hire && q.hire.startDate, isSaleJob(q) ? 7 : -7);
 }
 
 function fullOnly(q) {
     if (q.payFull === true) return true; // "pay in full up front" - new venues
+    if (isSaleJob(q)) return false; // the balance comes after the install
     const due = balanceDueDate(q);
     if (!due) return false;
     const today = new Date();
@@ -1135,7 +1147,7 @@ function paymentFacts(q) {
         isInv,
         total,
         pct,
-        deposit: Math.round((total * pct) / 100),
+        deposit: Number.isFinite(q.depositCents) ? q.depositCents : Math.round((total * pct) / 100), // sale / install: equipment + 50% of the rest
         paid,
         owing: Math.max(0, total + lateCents - paid),
         ref: (isInv && q.invoiceNumber) || q.number || '',
@@ -1560,7 +1572,7 @@ function proposalBottom(q, opts = {}) {
       <p class="qp-terms-link">Also at <a href="/${djQuote ? 'dj-terms' : 'terms'}" target="_blank" rel="noopener">soundzgood.com.au/${djQuote ? 'dj-terms' : 'terms'}</a></p>
     </section>`
         : '';
-    const teamSec = q.status !== 'draft' ? gearTeamSec(q) : ''; // every job, quotes and invoices (Max, 18 Nov 2026)
+    const teamSec = q.status !== 'draft' && !isSaleJob(q) ? gearTeamSec(q) : ''; // every job but a sale / install (Max, 18 Nov / 2 Dec 2026)
     const locked = q.needsDetails && q.status !== 'draft' && !q.paymentStatus;
     return (
         teamSec +

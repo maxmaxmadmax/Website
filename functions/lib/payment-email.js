@@ -42,12 +42,22 @@ function dues(q) {
     const total = grandTotal(q);
     const paid = Math.max(0, Math.round(q.amountPaidCents || 0));
     const owing = Math.max(0, total - paid);
-    const balanceDay = addDays(q.hire && q.hire.startDate, -7);
-    const fullNow = q.payFull === true || q.bankPlan === 'full' || !balanceDay || balanceDay <= todayISO();
+    const sale = q.customer && q.customer.eventType === 'sale'; // sale / install: balance 7 days AFTER the install
+    const balanceDay = addDays(q.hire && q.hire.startDate, sale ? 7 : -7);
+    const fullNow = q.payFull === true || q.bankPlan === 'full' || !balanceDay || (!sale && balanceDay <= todayISO());
     if (!paid && !fullNow) {
         const pct = q.depositPct || DEPOSIT_PCT;
-        const deposit = Math.round((total * pct) / 100);
-        return { total, paid, owing, nowCents: deposit, nowLabel: pct + '% deposit, due now', balanceCents: owing - deposit, balanceDay };
+        const fixed = Number.isFinite(q.depositCents);
+        const deposit = fixed ? q.depositCents : Math.round((total * pct) / 100);
+        return {
+            total,
+            paid,
+            owing,
+            nowCents: deposit,
+            nowLabel: fixed ? 'Deposit (equipment + 50% of installation), due now' : pct + '% deposit, due now',
+            balanceCents: owing - deposit,
+            balanceDay
+        };
     }
     const later = !!(paid && owing && balanceDay && balanceDay > todayISO()); // deposit paid, balance not due yet
     return {
