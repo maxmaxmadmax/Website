@@ -8,8 +8,8 @@
    the quotes and the helpers (esc, attr, money) and wires the clicks.
    ========================================================================== */
 
-import { owesMoney } from './messages.js?v=895'; // who still owes money
-import { isBooked, pickLineProgress } from './stock.js?v=895';
+import { owesMoney } from './messages.js?v=896'; // who still owes money
+import { isBooked, pickLineProgress } from './stock.js?v=896';
 
 /* which of the 4 steps a job has reached, and how it shows in the list */
 const STAGES = {
@@ -427,11 +427,14 @@ function jobRow(q, h, steps, rowCls) {
     }
     // THE ▾ MENU in groups (Max, 2 Dec 2026): the money step first, then customer,
     // crew & gear, the job, and the red ones on their own at the bottom
+    // send (or re-send) the quote / invoice without opening it first
+    const sendBtn = q.status !== 'draft' && !q.isTemplate && c.email && !shelved ? btn('send', 'Preview &amp; send&hellip;') : '';
     const group = (title, inner) => (String(inner).trim() ? `<div class="sp-mgroup"><p class="sp-mhead">${title}</p>${inner}</div>` : '');
+    // only the next step: a quote can be accepted; anything not fully paid can take a payment
     const payBtns =
         (['approved', 'sent'].includes(q.status) && !q.isTemplate ? btn('accept', 'Accept quote &rarr; make invoice') : '') +
-        (!isBooked(q) && isOpen ? btn('deposit', 'Deposit received') + btn('confirmjob', 'Confirm job &ndash; pay later') : '') +
-        (isOpen ? btn('paid', 'Mark paid') : '') +
+        (isOpen && !q.isTemplate ? btn('recordpay', 'Record a payment&hellip;') : '') +
+        (!isBooked(q) && isOpen && !q.isTemplate ? btn('confirmjob', 'Confirm job &ndash; pay later') : '') +
         (late ? btn('latefee', `Add 2% late fee ($${(late / 100).toFixed(2)})`) : '') +
         (q.jobConfirmedAt && q.status !== 'paid' && !q.paymentStatus ? btn('unconfirmjob', 'Undo job confirmation') : '') +
         ((q.paymentStatus || q.status === 'paid') && q.paymentMethod !== 'card' && !(q.stripeSessions && q.stripeSessions.length)
@@ -459,7 +462,7 @@ function jobRow(q, h, steps, rowCls) {
             ${MORE_SUMMARY}
             <div class="sp-menu">
               ${group('Payment', payBtns)}
-              ${group('Customer', links)}
+              ${group('Customer', sendBtn + links)}
               ${group('Crew &amp; gear', crew)}
               ${group('Job', btn('duplicate', 'Duplicate') + (shelved ? btn('restore', 'Restore') : btn('archive', 'Archive')))}
               ${danger ? `<div class="sp-mgroup is-danger">${danger}</div>` : ''}
@@ -558,6 +561,8 @@ export function wirePipeline(getJobs, f, h, act) {
                 geartest: act.geartest,
                 remind: act.remind,
                 accept: act.accept,
+                recordpay: act.recordpay,
+                send: act.send,
                 confirmjob: act.confirmjob,
                 unconfirmjob: act.unconfirmjob,
                 crew: act.crew

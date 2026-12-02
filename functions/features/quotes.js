@@ -312,6 +312,48 @@ exports.adminDepositReceived = onCall({ secrets: [SMTP_USER, SMTP_PASS] }, async
     return { ok: true };
 });
 
+/* ADMIN - RECORD A PAYMENT (▾ menu, Max 2 Dec 2026): any amount by bank transfer or
+   cash - a deposit, a part payment or the rest. It's a tax invoice from then on; paid in
+   full = Paid. The customer gets the "Payment received" receipt; the first money in
+   sends the pick list (old jobs: no emails, same as Mark paid). */
+exports.adminRecordPayment = onCall({ secrets: [SMTP_USER, SMTP_PASS] }, async (request) => {
+    requireAdmin(request);
+    const { id } = request.data || {};
+    const cents = Math.round(Number((request.data || {}).cents) || 0);
+    if (!(cents > 0)) throw new HttpsError('invalid-argument', 'Enter the amount received.');
+    const ref = db.collection('quotes').doc(String(id || ''));
+    const snap = await ref.get();
+    if (!snap.exists) throw new HttpsError('not-found', 'No such quote.');
+    const q = snap.data();
+    if (!['approved', 'sent', 'accepted', 'invoiced'].includes(q.status)) {
+        throw new HttpsError('failed-precondition', 'Only quotes and unpaid invoices can take a payment.');
+    }
+    const total = quoteGrandTotal(q);
+    const before = Math.max(0, Math.round(q.amountPaidCents || 0));
+    const after = Math.min(total, before + cents);
+    const full = after >= total;
+    const update = {
+        status: full ? 'paid' : 'invoiced',
+        kind: 'invoice',
+        paymentStatus: full ? 'paid' : 'deposit',
+        paymentMethod: q.paymentMethod || 'bank',
+        amountPaidCents: after,
+        acceptedAt: q.acceptedAt || FieldValue.serverTimestamp(),
+        lastPaidAt: FieldValue.serverTimestamp(),
+        updatedAt: FieldValue.serverTimestamp()
+    };
+    if (full) update.paidAt = FieldValue.serverTimestamp();
+    if (!q.invoiceNumber) {
+        update.invoiceNumber = invoiceNo((await nextInvoiceNumber()).n);
+        update.invoicedAt = FieldValue.serverTimestamp();
+    }
+    if (!q.crewToken) update.crewToken = crypto.randomBytes(16).toString('hex');
+    await ref.update(update);
+    await autoReceipt(ref.id, after - before, update.paymentMethod, true); // "payment received"
+    await autoGearOnDeposit(ref.id); // first money in: pick list out (once per job)
+    return { ok: true, full, invoiceNumber: update.invoiceNumber || q.invoiceNumber || '' };
+});
+
 /* ADMIN - CONFIRM A JOB, PAY LATER: the job goes ahead
    before any money - it becomes an unpaid invoice, the pick list unlocks
    and goes to the office + crew (and the gear list to the band) like a

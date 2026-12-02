@@ -523,6 +523,36 @@ function wireQuoteList() {
         open(id) {
             location.hash = '#/quoteDocs?q=' + id;
         },
+        // ▾ Preview & send: open the job, then its Preview & send popup straight away
+        send(id) {
+            state.autoSendQuote = id;
+            location.hash = '#/quoteDocs?q=' + id;
+        },
+        // ▾ Record a payment: any amount (deposit, part or the rest) - bank transfer or cash
+        async recordpay(id) {
+            const d = findDoc(id) || {};
+            const total = Math.round((d.totalCents || 0) + (d.lateFeeCents || 0));
+            const paid = Math.round(d.amountPaidCents || 0);
+            const owing = Math.max(0, total - paid);
+            const deposit = Number.isFinite(d.depositCents) ? d.depositCents : Math.round(total / 2);
+            const guess = !paid && !d.payFull ? Math.min(deposit, owing) : owing;
+            const typed = window.prompt(
+                'Payment received for ' +
+                    label(d) +
+                    '\n\nTotal ' +
+                    money(total) +
+                    ' · paid so far ' +
+                    money(paid) +
+                    ' · owing ' +
+                    money(owing) +
+                    '\n\nAmount received ($):',
+                (guess / 100).toFixed(2)
+            );
+            if (typed == null) return;
+            const cents = Math.round(Number(String(typed).replace(/[$,\s]/g, '')) * 100);
+            if (!(cents > 0)) return window.alert('That amount does not look right.');
+            await run('adminRecordPayment', { id, cents }, 'Could not record the payment.');
+        },
         // the dashboard's crew picker - saves to the job, so both pages show it
         crew(id) {
             openCrewPicker(id, false);
@@ -774,20 +804,30 @@ function wireQuoteList() {
                     label(d) +
                         ' (' +
                         (d.invoiceNumber || d.number || '') +
-                        ') has an invoice or payment on it.\n\nOnly delete TEST jobs - real tax invoices must be kept for 5 years.\n\nType DELETE to remove it forever:'
+                        ') has an invoice or payment on it.\n\nOnly delete TEST jobs - real tax invoices must be kept for 5 years.\n\nType yes to delete it forever:'
                 );
                 if (
                     String(typed || '')
                         .trim()
-                        .toUpperCase() !== 'DELETE'
+                        .toLowerCase() !== 'yes'
                 )
                     return;
-            } else if (
-                !window.confirm(
-                    'DELETE ' + label(d) + ' (' + ((d && d.number) || '') + ') FOREVER?\n\nThis cannot be undone. Archive keeps it instead.'
+            } else {
+                // type yes - a mis-click can't delete a job (Max, 2 Dec 2026)
+                const typed = window.prompt(
+                    'Delete ' +
+                        label(d) +
+                        ' (' +
+                        ((d && d.number) || '') +
+                        ') forever?\n\nThis cannot be undone. Archive keeps it instead.\n\nType yes to delete:'
+                );
+                if (
+                    String(typed || '')
+                        .trim()
+                        .toLowerCase() !== 'yes'
                 )
-            )
-                return;
+                    return;
+            }
             await run('adminDeleteQuote', { id, force: !!hasMoney }, 'Could not delete.');
         }
     });
@@ -2762,6 +2802,11 @@ function wireQuoteActions() {
         message in boxes Max can edit (the preview follows), and only sends on
         Confirm & send. A quote that went out before says "updated".          */
     const send = document.getElementById('q-send');
+    // opened from the ▾ menu's "Preview & send": open the popup straight away
+    if (send && state.autoSendQuote && state.autoSendQuote === state.openQuoteId) {
+        state.autoSendQuote = null;
+        setTimeout(() => send.click(), 300);
+    }
     if (send)
         send.addEventListener('click', async () => {
             try {
