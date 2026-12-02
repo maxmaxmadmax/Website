@@ -24,9 +24,9 @@
 
 /* ---------- 1  Setup ---------- */
 
-import { TERMS, TERMS_INTRO, termBodyHtml } from './terms-data.js?v=892';
-import { DJ_TERMS, DJ_TERMS_INTRO } from './dj-terms-data.js?v=892'; // DJ / entertainment quotes
-import { firebaseConfig, functionsRegion, isFirebaseConfigured } from './firebase-config.js?v=892';
+import { TERMS, TERMS_INTRO, termBodyHtml } from './terms-data.js?v=893';
+import { DJ_TERMS, DJ_TERMS_INTRO } from './dj-terms-data.js?v=893'; // DJ / entertainment quotes
+import { firebaseConfig, functionsRegion, isFirebaseConfigured } from './firebase-config.js?v=893';
 
 const SDK = 'https://www.gstatic.com/firebasejs/10.14.1';
 
@@ -730,7 +730,7 @@ function render(q) {
         </div>
         <div>
           <h3>${isInvoice ? 'Bill to' : 'Prepared for'}</h3>
-          <p>${c.name ? '<strong>' + esc(c.name) + '</strong><br>' : ''}${c.business ? esc(c.business) + '<br>' : ''}${c.email ? esc(c.email) + '<br>' : ''}${c.phone ? esc(c.phone) + '<br>' : ''}${c.address ? esc(c.address) : ''}</p>
+          <p>${c.name ? '<strong>' + esc(c.name) + '</strong><br>' : ''}${c.business ? esc(c.business) + '<br>' : ''}${c.address ? esc(c.address) + '<br>' : ''}${c.phone ? esc(c.phone) + '<br>' : ''}${c.email ? esc(c.email) : ''}</p>
         </div>
         <div>
           <h3>Job</h3>
