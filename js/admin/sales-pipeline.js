@@ -8,8 +8,8 @@
    the quotes and the helpers (esc, attr, money) and wires the clicks.
    ========================================================================== */
 
-import { owesMoney } from './messages.js?v=894'; // who still owes money
-import { isBooked, pickLineProgress } from './stock.js?v=894';
+import { owesMoney } from './messages.js?v=895'; // who still owes money
+import { isBooked, pickLineProgress } from './stock.js?v=895';
 
 /* which of the 4 steps a job has reached, and how it shows in the list */
 const STAGES = {
@@ -423,8 +423,24 @@ function jobRow(q, h, steps, rowCls) {
               <button type="button" data-sp-copy="${h.attr('https://www.soundzgood.com.au/picklist?t=' + q.crewToken)}">Copy crew link</button>`
             : btn('picklist', 'Make pick list');
         crew = btn('crew', (q.crewAssigned || []).length ? 'Change crew' : 'Assign crew') + crew;
-        crew += btn('gearlist', 'Email gear list') + btn('geartest', 'Test gear + pick list emails to me');
+        crew += btn('gearlist', 'Email gear list');
     }
+    // THE ▾ MENU in groups (Max, 2 Dec 2026): the money step first, then customer,
+    // crew & gear, the job, and the red ones on their own at the bottom
+    const group = (title, inner) => (String(inner).trim() ? `<div class="sp-mgroup"><p class="sp-mhead">${title}</p>${inner}</div>` : '');
+    const payBtns =
+        (['approved', 'sent'].includes(q.status) && !q.isTemplate ? btn('accept', 'Accept quote &rarr; make invoice') : '') +
+        (!isBooked(q) && isOpen ? btn('deposit', 'Deposit received') + btn('confirmjob', 'Confirm job &ndash; pay later') : '') +
+        (isOpen ? btn('paid', 'Mark paid') : '') +
+        (late ? btn('latefee', `Add 2% late fee ($${(late / 100).toFixed(2)})`) : '') +
+        (q.jobConfirmedAt && q.status !== 'paid' && !q.paymentStatus ? btn('unconfirmjob', 'Undo job confirmation') : '') +
+        ((q.paymentStatus || q.status === 'paid') && q.paymentMethod !== 'card' && !(q.stripeSessions && q.stripeSessions.length)
+            ? btn('undopay', 'Undo deposit / payment')
+            : '') +
+        ((q.lateFees || []).length ? btn('unlatefee', 'Remove last late fee') : '');
+    const danger =
+        (shelved ? '' : btn('canceljob', 'Cancel job', 'sp-danger')) +
+        (canDelete(q) || shelved ? btn('delete', 'Delete forever', 'sp-danger') : '');
     return `
       <tr data-open-q="${id}" class="${rowCls}">
         <td class="sp-cust">
@@ -442,18 +458,11 @@ function jobRow(q, h, steps, rowCls) {
           <details class="sp-more" data-no-open>
             ${MORE_SUMMARY}
             <div class="sp-menu">
-              ${late ? btn('latefee', `Add 2% late fee ($${(late / 100).toFixed(2)})`) : ''}
-              ${(q.lateFees || []).length ? btn('unlatefee', 'Remove last late fee') : ''}
-              ${links}
-              ${crew}
-              ${['approved', 'sent'].includes(q.status) && !q.isTemplate ? btn('accept', 'Accept quote &rarr; make invoice') : ''}
-              ${!isBooked(q) && isOpen ? btn('deposit', 'Deposit received') + btn('confirmjob', 'Confirm job &ndash; pay later') : ''}
-              ${q.jobConfirmedAt && q.status !== 'paid' && !q.paymentStatus ? btn('unconfirmjob', 'Undo job confirmation') : ''}
-              ${isOpen ? btn('paid', 'Mark paid') : ''}
-              ${(q.paymentStatus || q.status === 'paid') && q.paymentMethod !== 'card' && !(q.stripeSessions && q.stripeSessions.length) ? btn('undopay', 'Undo deposit / payment') : ''}
-              ${btn('duplicate', 'Duplicate')}
-              ${shelved ? btn('restore', 'Restore') : btn('canceljob', 'Cancel job', 'sp-danger') + btn('archive', 'Archive')}
-              ${canDelete(q) || shelved ? btn('delete', 'Delete forever', 'sp-danger') : ''}
+              ${group('Payment', payBtns)}
+              ${group('Customer', links)}
+              ${group('Crew &amp; gear', crew)}
+              ${group('Job', btn('duplicate', 'Duplicate') + (shelved ? btn('restore', 'Restore') : btn('archive', 'Archive')))}
+              ${danger ? `<div class="sp-mgroup is-danger">${danger}</div>` : ''}
             </div>
           </details>
         </td>

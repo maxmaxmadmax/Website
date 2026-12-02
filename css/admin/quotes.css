@@ -1435,6 +1435,20 @@
     color: var(--ad-muted);
     cursor: default;
 }
+/* the ▾ menu in groups: a small heading each, a line between, red ones last */
+.sp-mgroup + .sp-mgroup {
+    border-top: 1px solid var(--ad-line);
+    margin-top: 4px;
+    padding-top: 4px;
+}
+.sp-mhead {
+    margin: 4px 10px 2px;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ad-faint);
+}
 .sp-empty {
     text-align: center;
     color: var(--ad-muted);
