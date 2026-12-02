@@ -293,6 +293,23 @@ function hoursBetween(from, to) {
     return Math.ceil(d / 30) / 2;
 }
 
+/*  INVOICE PDF after Max accepts a quote: a hidden copy of the invoice page
+    makes it for the customer's invoice email (js/site/invoice-pdf.js). Gone after a minute. */
+function makeInvoicePdf(token) {
+    const f = document.createElement('iframe');
+    f.className = 'qb-pdf-maker';
+    f.title = 'Making the invoice PDF';
+    f.src = '/quote?t=' + token + '&pdf=1';
+    document.body.appendChild(f);
+    const done = (e) => {
+        if (e.source !== f.contentWindow || !e.data || !e.data.sgInvoicePdf) return;
+        window.removeEventListener('message', done);
+        f.remove();
+    };
+    window.addEventListener('message', done);
+    setTimeout(() => f.remove(), 60000);
+}
+
 /*  SALE / INSTALL: one "Installation" part - hours typed in (min 2) at the install rate. */
 function installParts(o) {
     const hours = Math.max(INSTALL_MIN_HRS, Math.round((Number(o.hrsSetup) || INSTALL_MIN_HRS) * 2) / 2);
@@ -644,6 +661,13 @@ function wireQuoteList() {
             )
                 return;
             await run('adminSetQuoteStatus', { id, status: 'paid' }, 'Could not mark paid.');
+        },
+        // ACCEPT FOR THEM (Sales Pipeline menu): quote -> tax invoice, then the invoice PDF for the invoice email
+        async accept(id) {
+            const d = findDoc(id);
+            if (!window.confirm('Accept ' + label(d) + ' and turn it into a tax invoice?')) return;
+            await run('adminSetQuoteStatus', { id, status: 'accepted' }, 'Could not accept it.');
+            if (d && d.token) setTimeout(() => makeInvoicePdf(d.token), 2500);
         },
         // a bank-transfer deposit arrived: books the job (becomes an invoice) and unlocks the pick list
         async confirmjob(id) {
@@ -2816,27 +2840,10 @@ function wireQuoteActions() {
         });
     };
     statusButton('q-accept', 'accepted', 'Accepted - now an invoice.');
-    // ...and a hidden copy of the invoice page makes the invoice PDF for the
-    // customer's invoice email (js/site/invoice-pdf.js). Gone after a minute.
+    // ...and the invoice PDF for the customer's invoice email
     const acceptBtn = document.getElementById('q-accept');
     const tok = (currentQuoteDoc() || {}).token;
-    if (acceptBtn && tok)
-        acceptBtn.addEventListener('click', () =>
-            setTimeout(() => {
-                const f = document.createElement('iframe');
-                f.className = 'qb-pdf-maker';
-                f.title = 'Making the invoice PDF';
-                f.src = '/quote?t=' + tok + '&pdf=1';
-                document.body.appendChild(f);
-                const done = (e) => {
-                    if (e.source !== f.contentWindow || !e.data || !e.data.sgInvoicePdf) return;
-                    window.removeEventListener('message', done);
-                    f.remove();
-                };
-                window.addEventListener('message', done);
-                setTimeout(() => f.remove(), 60000);
-            }, 2500)
-        );
+    if (acceptBtn && tok) acceptBtn.addEventListener('click', () => setTimeout(() => makeInvoicePdf(tok), 2500));
 
     // UNDO ACCEPT: puts the quote back to "sent" so the customer can accept again
     // (e.g. a test click). Refused on the server if any card money was taken.

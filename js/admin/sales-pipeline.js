@@ -8,8 +8,8 @@
    the quotes and the helpers (esc, attr, money) and wires the clicks.
    ========================================================================== */
 
-import { owesMoney } from './messages.js?v=893'; // who still owes money
-import { isBooked, pickLineProgress } from './stock.js?v=893';
+import { owesMoney } from './messages.js?v=894'; // who still owes money
+import { isBooked, pickLineProgress } from './stock.js?v=894';
 
 /* which of the 4 steps a job has reached, and how it shows in the list */
 const STAGES = {
@@ -446,6 +446,7 @@ function jobRow(q, h, steps, rowCls) {
               ${(q.lateFees || []).length ? btn('unlatefee', 'Remove last late fee') : ''}
               ${links}
               ${crew}
+              ${['approved', 'sent'].includes(q.status) && !q.isTemplate ? btn('accept', 'Accept quote &rarr; make invoice') : ''}
               ${!isBooked(q) && isOpen ? btn('deposit', 'Deposit received') + btn('confirmjob', 'Confirm job &ndash; pay later') : ''}
               ${q.jobConfirmedAt && q.status !== 'paid' && !q.paymentStatus ? btn('unconfirmjob', 'Undo job confirmation') : ''}
               ${isOpen ? btn('paid', 'Mark paid') : ''}
@@ -547,6 +548,7 @@ export function wirePipeline(getJobs, f, h, act) {
                 gearlist: act.gearlist,
                 geartest: act.geartest,
                 remind: act.remind,
+                accept: act.accept,
                 confirmjob: act.confirmjob,
                 unconfirmjob: act.unconfirmjob,
                 crew: act.crew
