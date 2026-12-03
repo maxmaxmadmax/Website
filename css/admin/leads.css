@@ -3388,6 +3388,13 @@ body.ad-rate-app .rt-wrap {
     background: var(--ad-gold);
     color: var(--ad-white);
 }
+/* a quote with an event date, not booked yet: gold ring */
+.lead-dot.is-quoted,
+.lead-cdot.is-quoted {
+    background: var(--ad-white);
+    color: var(--ad-gold);
+    box-shadow: inset 0 0 0 2px var(--ad-gold);
+}
 /* menu: delete / deleted list */
 .r2-del {
     padding: 10px;

@@ -577,7 +577,7 @@ function leadFyWeek(monday) {
 }
 
 const VERDICT_LANE = { chase: 'high', save: 'medium', pass: 'low' };
-const LANE_WORD = { won: 'won', high: 'chase', medium: 'maybe', low: 'skip', past: 'ran then' };
+const LANE_WORD = { won: 'won', high: 'chase', medium: 'maybe', low: 'skip', quoted: 'quoted', past: 'ran then' };
 
 function leadCalendarHtml() {
     const now = new Date();
@@ -640,24 +640,35 @@ function leadCalendarHtml() {
       trophy on its event week. A job already counted through a won lead
       that links to it isn't counted twice.                              */
     const wonViaLead = new Set((state.leads || []).filter((l) => l.stage === 'won' && l.linkedQuoteId).map((l) => l.linkedQuoteId));
+    /*  QUOTED (Max, 4 Dec 2026): any other quote with an event date (picked,
+        or typed like "Tue 22 June 2027") gets a gold-outlined badge on its week. */
     (state.quoteDocs || []).forEach((q) => {
-        if (q.vendor || wonViaLead.has(q.id) || q.status === 'cancelled' || q.status === 'declined') return;
-        if (!(q.status === 'paid' || q.paymentStatus === 'deposit' || q.paymentStatus === 'paid')) return;
-        const iso = q.hire && q.hire.startDate;
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(String(iso || ''))) return;
+        if (q.vendor || q.isTemplate || wonViaLead.has(q.id) || ['cancelled', 'declined', 'expired'].includes(q.status)) return;
+        const booked = q.status === 'paid' || q.paymentStatus === 'deposit' || q.paymentStatus === 'paid';
+        let iso = q.hire && q.hire.startDate;
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(String(iso || ''))) {
+            const m = String((q.customer && q.customer.eventDate) || '').match(
+                new RegExp('\\b(\\d{1,2})(?:st|nd|rd|th)?\\s+' + LEAD_MON_RE + ',?\\s+(20\\d\\d)\\b', 'i')
+            );
+            iso = m
+                ? m[3] + '-' + String(LEAD_MON.indexOf(m[2].slice(0, 3).toLowerCase()) + 1).padStart(2, '0') + '-' + m[1].padStart(2, '0')
+                : '';
+        }
+        if (!iso) return;
         const r = { eventDate: iso };
         const k = leadMonthKey(r);
         const wk = leadWeekKey(r);
         if (!k) return;
-        (byMonth[k] = byMonth[k] || []).push('won');
+        const lane = booked ? 'won' : 'quoted';
+        (byMonth[k] = byMonth[k] || []).push(lane);
         if (wk) {
-            (byWeek[wk] = byWeek[wk] || []).push('won');
-            wonWeek[wk] = (wonWeek[wk] || 0) + 1;
+            (byWeek[wk] = byWeek[wk] || []).push(lane);
+            if (booked) wonWeek[wk] = (wonWeek[wk] || 0) + 1;
         }
     });
 
-    const rank = { won: -1, high: 0, medium: 1, low: 2, past: 3 };
-    const tally = { won: 0, high: 0, medium: 0, low: 0, past: 0 };
+    const rank = { won: -1, high: 0, medium: 1, low: 2, quoted: 3, past: 4 };
+    const tally = { won: 0, high: 0, medium: 0, low: 0, quoted: 0, past: 0 };
     let cells = '';
 
     monthKeys.forEach((key) => {
@@ -682,7 +693,7 @@ function leadCalendarHtml() {
                 const range = weekRangeLabel(w.monday);
                 const on = state.leadWeek === w.key;
                 const isToday = w.key === today.key;
-                const cnt = { won: 0, high: 0, medium: 0, low: 0, past: 0 };
+                const cnt = { won: 0, high: 0, medium: 0, low: 0, quoted: 0, past: 0 };
                 list.forEach((p) => {
                     cnt[p]++;
                 });
@@ -691,9 +702,11 @@ function leadCalendarHtml() {
                 const dots = list.length
                     ? ['won', 'high', 'medium', 'low']
                           .map((p) => (cnt[p] ? `<i class="lead-cdot is-${p}">${cnt[p]}</i>` : '<i class="lead-cdot is-empty"></i>'))
-                          .join('') + (cnt.past ? `<i class="lead-cdot is-past">${cnt.past}</i>` : '')
+                          .join('') +
+                      (cnt.quoted ? `<i class="lead-cdot is-quoted">${cnt.quoted}</i>` : '') +
+                      (cnt.past ? `<i class="lead-cdot is-past">${cnt.past}</i>` : '')
                     : '';
-                const breakdown = ['won', 'high', 'medium', 'low', 'past']
+                const breakdown = ['won', 'high', 'medium', 'low', 'quoted', 'past']
                     .filter((p) => cnt[p])
                     .map((p) => `${cnt[p]} ${LANE_WORD[p]}`)
                     .join(', ');
@@ -726,6 +739,7 @@ function leadCalendarHtml() {
     <div class="lead-cal-legend">
       <span class="lead-cal-today">Today: Week ${todayFy.week} · ${todayFy.label}</span>
       <span><i class="lead-dot is-won"></i> Won (${tally.won})</span>
+      <span><i class="lead-dot is-quoted"></i> Quoted (${tally.quoted})</span>
       <span><i class="lead-dot is-high"></i> Chase (${tally.high})</span>
       <span><i class="lead-dot is-medium"></i> Maybe (${tally.medium})</span>
       <span><i class="lead-dot is-low"></i> Skip (${tally.low})</span>

@@ -23,9 +23,9 @@
 
 /* ---------- 1  Setup ---------- */
 
-import { termBodyHtml } from './terms-data.js?v=921';
-import { VENDOR_TERMS, VENDOR_TERMS_INTRO } from './vendor-terms-data.js?v=921';
-import { firebaseConfig, functionsRegion, isFirebaseConfigured } from './firebase-config.js?v=921';
+import { termBodyHtml } from './terms-data.js?v=922';
+import { VENDOR_TERMS, VENDOR_TERMS_INTRO } from './vendor-terms-data.js?v=922';
+import { firebaseConfig, functionsRegion, isFirebaseConfigured } from './firebase-config.js?v=922';
 
 const SDK = 'https://www.gstatic.com/firebasejs/10.14.1';
 
