@@ -8,8 +8,8 @@
    the quotes and the helpers (esc, attr, money) and wires the clicks.
    ========================================================================== */
 
-import { owesMoney } from './messages.js?v=910'; // who still owes money
-import { isBooked, pickLineProgress } from './stock.js?v=910';
+import { owesMoney } from './messages.js?v=911'; // who still owes money
+import { isBooked, pickLineProgress } from './stock.js?v=911';
 
 /* which of the 4 steps a job has reached, and how it shows in the list */
 const STAGES = {
@@ -173,6 +173,9 @@ function createdKey(q) {
     return 0;
 }
 
+/* where a job sits in date order: its event date, or - no event date yet - the day it was created (Max, 3 Dec 2026) */
+const sortKey = (q) => eventSortKey(q) || createdKey(q);
+
 /* search + tab + date filter + sort, all from the view's filter state */
 function filterJobs(jobs, f) {
     const tab = TABS.find((t) => t[0] === f.tab) || TABS[0];
@@ -199,15 +202,15 @@ function filterJobs(jobs, f) {
         return true;
     });
 
-    /*  DEFAULT ("when"): in order of the event, furthest-out first, jobs with no date last.
+    /*  DEFAULT ("when"): in order of the event, furthest-out first; no event date yet = the day it was created.
         The orange "today" line sits between upcoming and past.            */
-    if (f.sort === 'when') return out.sort((a, b) => (eventSortKey(b) || -1e15) - (eventSortKey(a) || -1e15));
+    if (f.sort === 'when') return out.sort((a, b) => (sortKey(b) || -1e15) - (sortKey(a) || -1e15));
     const dir = f.sortDir === 'asc' ? 1 : -1;
     const by =
         {
             customer: (q) => String((q.customer && (q.customer.name || q.customer.business)) || '').toLowerCase(),
             total: (q) => q.totalCents || 0,
-            date: eventSortKey,
+            date: sortKey,
             status: (q) => stageOf(q).step
         }[f.sort] || createdKey;
     return out.sort((a, b) => {
@@ -342,9 +345,9 @@ function rowsHtml(rows, f, h) {
     return rows
         .map((q, i) => {
             let before = '';
-            const t = eventSortKey(q);
+            const t = sortKey(q);
             if (!lineDone && t && i > 0) {
-                const prev = eventSortKey(rows[i - 1]);
+                const prev = sortKey(rows[i - 1]);
                 if (prev && prev >= today !== t >= today) {
                     before = todayLine();
                     lineDone = true;
