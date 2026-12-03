@@ -121,7 +121,7 @@ const state = {
     leadSearch: '',
     leadCompose: null,
     leadTab: 'overview', // side-panel tab: overview / details / contacts / outreach / notes
-    leadChip: '', // '' = first visit: Follow-ups if any are due, else all. Quick-filter chip: all / high / medium / low / inplay / won / lost / needs
+    leadChip: 'all', // quick-filter chip, All Leads by default (Max, 4 Dec 2026): all / followups / targets / high / medium / low / inplay / won / lost / needs
     leadRange: 'all', // Showing: all / next12 / next3 / month / nodate / past
     leadSort: 'date', // Sort column: date / priority / value / name / location / category / stage / last / updated
     leadSortDir: '', // 'asc' / 'desc'; '' = that column's natural direction

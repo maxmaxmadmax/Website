@@ -1486,7 +1486,7 @@ async function linkQuoteToLead(leadId, quoteId, number) {
     Three views stay in sight (Follow-ups, My Targets, All Leads); the rest
     sit under "More views" and the filters under "Filters". The calendar
     stays on top, as before (Max wanted it back, 3 Dec 2026).            */
-const LEAD_MAIN_CHIPS = ['followups', 'targets', 'all'];
+const LEAD_MAIN_CHIPS = ['all', 'followups', 'targets']; // All Leads first + on by default (Max, 4 Dec 2026)
 const LEAD_MORE_CHIPS = [
     ['hot', 'Hot'],
     ['needs', 'Need contact'],
@@ -1511,8 +1511,6 @@ function leadFiltersOn() {
 
 function leadChipBarHtml() {
     const c = leadChipCounts();
-    // first visit: Follow-ups if any are waiting, else every lead
-    if (!state.leadChip && (state.leads || []).length) state.leadChip = c.followups ? 'followups' : 'all'; // once the leads are in
     const ch = state.leadChip || 'all';
     const chip = (k, label, note) => `
           <button type="button" class="lead-chip${ch === k ? ' is-active' : ''}" data-lead-chip="${k}">
