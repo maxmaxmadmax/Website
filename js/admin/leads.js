@@ -360,6 +360,8 @@ function leadChipMatch(r, chip) {
             return true;
         case 'targets':
             return !!r.target;
+        case 'flagged':
+            return !!r.outreachFlag;
         case 'hot':
         case 'high':
             return !!Number(r.rating) && leadPriority(r) === 'high';
@@ -1260,6 +1262,7 @@ function leadChipCounts() {
     const c = {
         all: rows.length,
         targets: 0,
+        flagged: 0,
         hot: 0,
         needs: 0,
         stale: 0,
@@ -1277,6 +1280,7 @@ function leadChipCounts() {
     };
     rows.forEach((r) => {
         const st = r.stage || 'new';
+        if (r.outreachFlag) c.flagged++;
         const hot = !!Number(r.rating) && leadPriority(r) === 'high';
         if (r.target) c.targets++;
         if (r.imageBroken) c.stale++;
@@ -1486,7 +1490,7 @@ async function linkQuoteToLead(leadId, quoteId, number) {
     Three views stay in sight (Follow-ups, My Targets, All Leads); the rest
     sit under "More views" and the filters under "Filters". The calendar
     stays on top, as before (Max wanted it back, 3 Dec 2026).            */
-const LEAD_MAIN_CHIPS = ['all', 'followups', 'targets']; // All Leads first + on by default (Max, 4 Dec 2026)
+const LEAD_MAIN_CHIPS = ['all', 'flagged', 'followups', 'targets']; // All Leads first + on by default (Max, 4 Dec 2026)
 const LEAD_MORE_CHIPS = [
     ['hot', 'Hot'],
     ['needs', 'Need contact'],
@@ -1496,7 +1500,7 @@ const LEAD_MORE_CHIPS = [
     ['won', 'Won'],
     ['lost', 'Lost']
 ];
-const LEAD_CHIP_NAME = { followups: 'Follow-ups', targets: '☆ My Targets', all: 'All Leads' };
+const LEAD_CHIP_NAME = { flagged: '⚑ Flagged', followups: 'Follow-ups', targets: '☆ My Targets', all: 'All Leads' };
 
 /*  How many of the tucked-away filters are on (shown on the Filters button). */
 function leadFiltersOn() {
@@ -1523,7 +1527,7 @@ function leadChipBarHtml() {
             ? `<button type="button" class="lead-chip is-active lead-chip-cal" data-lead-clear="1" title="Clear the calendar pick">📅 ${esc(leadCalPicked())} &times;</button>`
             : '';
     return `
-          ${chip('all', 'All Leads')}${chip('followups', 'Follow-ups', c.overdue ? `${c.overdue} overdue` : '')}${chip('targets', '☆ My Targets')}
+          ${chip('all', 'All Leads')}${chip('flagged', '⚑ Flagged')}${chip('followups', 'Follow-ups', c.overdue ? `${c.overdue} overdue` : '')}${chip('targets', '☆ My Targets')}
           ${moreOn ? chip(moreOn[0], moreOn[1]) : ''}
           <details class="lead-moreviews">
             <summary>More views ▾</summary>
@@ -2063,7 +2067,6 @@ function leadMobileCardHtml(r) {
       ${phone ? `<a class="lead-mc-btn is-call" href="tel:${attr(phone.replace(/[^\d+]/g, ''))}">📞 Call</a>` : '<span class="lead-mc-btn is-call is-off">📞 Call</span>'}
       ${leadSmsButtonHtml(r, phone, mobile)}
       <button type="button" class="lead-mc-btn is-view" data-mc-view="${attr(r.id)}">View</button>
-      <button type="button" class="lead-mc-btn is-next" data-mc-next="${attr(r.id)}">Next ›</button>
     </div>
   </article>`;
 }
@@ -2111,7 +2114,7 @@ function renderLeadRows() {
       <td class="lead-when" title="${attr(leadWhen(r))}">${when ? esc(when) : '<span class="ad-cell-muted">—</span>'}</td>
       <td class="lead-where" title="${attr(r.venue || r.town || '')}">${where ? esc(where) : '<span class="ad-cell-muted">—</span>'}</td>
       <td class="lead-num">${leadValueHtml(r)}</td>
-      <td class="lead-nactcol">${leadNextActHtml(r)}${fu ? `<span class="lead-fu is-${fu}">${fu === 'overdue' ? 'Overdue ' : 'Due '}${esc(fmtLeadDate(String(r.followUp).slice(0, 10)))}</span>` : ''}${(() => {
+      <td class="lead-nactcol">${r.outreachFlag ? '<span class="lead-flag-tag">⚑ Check draft</span>' : leadNextActHtml(r)}${fu ? `<span class="lead-fu is-${fu}">${fu === 'overdue' ? 'Overdue ' : 'Due '}${esc(fmtLeadDate(String(r.followUp).slice(0, 10)))}</span>` : ''}${(() => {
           const e = leadEoi(r);
           return e && e.state !== 'closed'
               ? `<span class="lead-eoi is-${e.state}" title="${attr(e.note || 'Supplier deadline')}">EOI closes ${esc(fmtLeadDate(e.date))}</span>`
@@ -2394,7 +2397,7 @@ function wireLeadList() {
     const mcHost = document.getElementById('lead-mcards');
     if (mcHost)
         mcHost.addEventListener('click', (e) => {
-            const b = e.target.closest('[data-mc-view], [data-mc-next], [data-mc-email]');
+            const b = e.target.closest('[data-mc-view], [data-mc-email]');
             if (!b) return;
             if (b.hasAttribute('data-mc-view')) {
                 if (openLead(b.getAttribute('data-mc-view'), 'overview')) {
@@ -2408,15 +2411,6 @@ function wireLeadList() {
                     render();
                     openLeadCompose();
                 }
-                return;
-            }
-            if (b.hasAttribute('data-mc-next')) {
-                // rate this one in Lead Rating
-                const rs = rateState();
-                rs.focus = b.getAttribute('data-mc-next');
-                rs.pick = 0;
-                rs.tipDraft = '';
-                location.hash = '#/leadRate';
             }
         });
     const host = document.getElementById('lead-rows');
@@ -2636,6 +2630,7 @@ function leadSurfaceHtml(r, doc) {
     <div class="lead-surface">
       ${next}
       ${rows ? `<ul class="lead-sf-list">${rows}</ul>` : ''}
+      ${leadOutreachHtml(doc)}
       <div class="lead-sf-bar">
         <span class="lead-more-wrap">
           <button type="button" class="lead-act lead-act-more" data-lead-act="more" aria-label="Actions" aria-haspopup="true">··· Actions</button>
@@ -2649,6 +2644,87 @@ function leadSurfaceHtml(r, doc) {
         </span>
       </div>
     </div>`;
+}
+
+/*  FLAGGED FOR OUTREACH (Max, 4 Dec 2026): the agent (ChatGPT, signed in as
+    the agents' admin login) flags a good job and writes an email draft here;
+    Max checks it, then Send (the built-in emailer, draft filled in) or Not
+    this one. To text instead, Max copies the wording. Nothing sends itself. */
+function leadOutreachHtml(doc) {
+    if (!doc) return '';
+    if (!doc.outreachFlag)
+        return `<button type="button" class="lead-act lead-act-wide lead-flag-btn" data-lead-act="flag">⚑ Flag for outreach</button>`;
+    const d = doc.outreachDraft || {};
+    const hasEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(doc.email || '').trim());
+    return `
+    <div class="lead-flagbox">
+      <p class="lead-flag-h">⚑ Flagged for outreach</p>
+      <label class="lead-flag-f">Why chase it
+        <input class="ad-input" id="lead-od-why" value="${attr(doc.outreachWhy || '')}" placeholder="One line: why this is a good job for us"></label>
+      <label class="lead-flag-f">Email subject
+        <input class="ad-input" id="lead-od-subject" value="${attr(d.subject || '')}" placeholder="Subject"></label>
+      <label class="lead-flag-f">Email draft
+        <textarea class="ad-input" id="lead-od-body" rows="9" placeholder="Hi …">${esc(d.body || '')}</textarea></label>
+      <div class="lead-flag-acts">
+        <button type="button" class="lead-cta" data-lead-act="odsend"${hasEmail ? '' : ' disabled title="No email address - copy the wording into a text instead"'}>✉ Send</button>
+        <button type="button" class="lead-act" data-lead-act="odsave">Save draft</button>
+        <button type="button" class="lead-act" data-lead-act="odcopy">Copy wording</button>
+        <button type="button" class="lead-act lead-flag-no" data-lead-act="unflag">Not this one</button>
+      </div>
+      <p class="lead-flag-msg" id="lead-od-msg" role="status"></p>
+    </div>`;
+}
+
+/*  Save the flag / draft straight to the lead (no Save changes needed). */
+async function leadOutreachWrite(patch, logText) {
+    const id = state.openLeadId;
+    if (!id || id === '__new__') return false;
+    const msg = document.getElementById('lead-od-msg');
+    try {
+        const { doc, setDoc } = fb.f;
+        await setDoc(doc(fb.db, 'leads', id), { ...patch, updatedAt: Date.now() }, { merge: true });
+        const cur = (state.leads || []).find((x) => x.id === id);
+        if (cur) Object.assign(cur, patch);
+        if (logText) await leadLog(id, logText);
+        return true;
+    } catch (err) {
+        setMsg(msg, (err && err.message) || 'Could not save.', 'is-bad');
+        return false;
+    }
+}
+function leadOutreachRead() {
+    const v = (id, n) =>
+        String((document.getElementById(id) || {}).value || '')
+            .trim()
+            .slice(0, n);
+    return {
+        outreachWhy: v('lead-od-why', 300),
+        outreachDraft: { subject: v('lead-od-subject', 200), body: v('lead-od-body', 6000), at: Date.now() }
+    };
+}
+async function leadOutreachAct(what) {
+    const msg = document.getElementById('lead-od-msg');
+    if (what === 'flag') {
+        if (await leadOutreachWrite({ outreachFlag: true, flaggedAt: Date.now() }, 'Flagged for outreach')) render();
+    } else if (what === 'unflag') {
+        if (await leadOutreachWrite({ outreachFlag: false }, 'Not this one - outreach flag removed')) {
+            render();
+            renderLeadRows();
+        }
+    } else if (what === 'odsave') {
+        if (await leadOutreachWrite(leadOutreachRead(), 'Outreach draft saved')) setMsg(msg, 'Draft saved.', 'is-ok');
+    } else if (what === 'odcopy') {
+        const d = leadOutreachRead().outreachDraft;
+        try {
+            await navigator.clipboard.writeText(d.body);
+            setMsg(msg, 'Copied - paste it into a text.', 'is-ok');
+        } catch {
+            setMsg(msg, 'Could not copy - select the text and copy it.', 'is-bad');
+        }
+    } else if (what === 'odsend') {
+        // save any edits first, then open the emailer with the draft in it
+        if (await leadOutreachWrite(leadOutreachRead())) openLeadCompose();
+    }
 }
 
 /* ---- contacts: the main contact plus any number of others ---- */
@@ -3155,6 +3231,7 @@ function wireLeadDetail() {
         const what = act.getAttribute('data-lead-act');
         if (what !== 'more' && menu) menu.classList.remove('is-open');
         if (what === 'email') openLeadCompose();
+        else if (['flag', 'unflag', 'odsave', 'odcopy', 'odsend'].includes(what)) leadOutreachAct(what);
         else if (what === 'ics') leadIcsDownload(leadDraft, state.openLeadId);
         else if (what === 'won') {
             leadDraft.stage = 'won';
@@ -3478,13 +3555,21 @@ function wireLeadCompose() {
                     const { doc, setDoc } = fb.f;
                     await setDoc(
                         doc(fb.db, 'leads', id),
-                        { lastContacted: today, stage: leadDraft.stage, updatedAt: Date.now() },
+                        // sent = off the Flagged list
+                        {
+                            lastContacted: today,
+                            stage: leadDraft.stage,
+                            outreachFlag: false,
+                            outreachSentAt: Date.now(),
+                            updatedAt: Date.now()
+                        },
                         { merge: true }
                     );
                     const cur = (state.leads || []).find((x) => x.id === id);
                     if (cur) {
                         cur.lastContacted = today;
                         cur.stage = leadDraft.stage;
+                        cur.outreachFlag = false;
                     }
                     await leadLog(id, `Outreach email sent to ${to} — “${subject}”`);
                 }
