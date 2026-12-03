@@ -2431,50 +2431,45 @@ function leadAbout(r, doc) {
     return '';
 }
 
+/*  EVENT OVERVIEW (Max, 3 Dec 2026): one tidy block that answers "is it
+    worth chasing, and what would we supply?" in this order - what it is,
+    when, where, how big, what they'd need, who does it now, money, last
+    year, why it fits. A line only shows when we know it. The contact, km,
+    next step and actions sit above it (leadSurfaceHtml).                 */
 function leadOverviewHtml(r, doc) {
-    // the contact, km, next step and actions sit on top (leadSurfaceHtml) - this is the deeper read
     const v = leadValue(r);
-    const needs = leadNeedItems(r.needs);
     const about = leadAbout(r, doc);
+    const exact = leadHasExactDate(r) ? fmtLeadDate(r.eventDate.slice(0, 10)) : '';
+    const time = leadStartTime(r);
+    const when = [exact || r.dateText || '', time && !String(r.dateText || '').includes(time) ? time : ''].filter(Boolean).join(' · ');
+    const where = [r.venue || r.town || '', r.venueSetup || '', LEAD_POWER[r.power] || ''].filter(Boolean).join(' · ');
+    const money = [
+        v ? (v.src === 'quote' ? leadDollars(v.cents) + ' (our quote)' : '~' + leadDollars(v.cents) + ' (estimate)') : '',
+        String(r.budget || '').trim()
+    ]
+        .filter(Boolean)
+        .join(' · ');
+    const why = [r.whyFit, r.pitch].map((x) => String(x || '').trim()).filter(Boolean);
+    const rows = [
+        ['What it is', about],
+        ['When', when],
+        ['Runs', r.recurrence],
+        ['Where', where],
+        ['How big', r.crowd],
+        ["They'd need", r.needs],
+        ['Who does it now', /soundzgood/i.test(r.incumbent || '') ? 'Us — ' + r.incumbent : r.incumbent],
+        ['Money', money],
+        ['Last year', r.lastEdition],
+        ['Why it fits', why.join(' ')]
+    ]
+        .map(([k, val]) => [k, String(val || '').trim()])
+        .filter(([, val]) => val)
+        .map(([k, val]) => `<div class="lead-ov-row"><dt>${k}</dt><dd>${esc(val)}</dd></div>`)
+        .join('');
 
     return `
+    ${rows ? `<dl class="lead-ov-list">${rows}</dl>` : '<p class="lead-ov-empty">Nothing known about this event yet — add it under Details.</p>'}
     ${leadTipsHtml(doc || r)}
-    <h3 class="lead-sec">About the Event</h3>
-    ${about ? `<p class="lead-about" title="${attr(about)}">${esc(about)}</p>` : ''}
-    ${String(r.pitch || '').trim() ? `<p class="lead-pitch" title="${attr(r.pitch)}"><b>Worth it?</b> ${esc(r.pitch)}</p>` : ''}
-    ${
-        r.crowd || v || r.haul || r.decisionMaker
-            ? `<div class="lead-ov-grid">
-      <div>
-        ${r.crowd ? leadOvItem(LEAD_OV_SVG.users, esc(r.crowd), 'Expected attendance') : ''}
-        ${v ? leadOvItem(LEAD_OV_SVG.money, v.src === 'quote' ? leadDollars(v.cents) + ' (quote)' : '~' + leadDollars(v.cents), 'Value') : ''}
-      </div>
-      <div>
-        ${r.haul ? leadOvItem(LEAD_OV_SVG.road, esc(r.haul), 'Haul from Bowen') : ''}
-        ${r.decisionMaker ? leadOvItem(LEAD_OV_SVG.org, esc(r.decisionMaker), 'Decision maker') : ''}
-      </div>
-    </div>`
-            : ''
-    }
-
-    ${needs.length || r.whyFit ? '<h3 class="lead-sec">Why It Fits SoundzGood</h3>' : ''}
-    ${
-        needs.length
-            ? `<ul class="lead-fit">${needs.map((n) => `<li><span class="lead-fit-ico" aria-hidden="true">${LEAD_OV_SVG.check}</span>${esc(n)}</li>`).join('')}</ul>`
-            : ''
-    }
-    ${r.whyFit ? `<p class="lead-fit-why">${esc(r.whyFit)}</p>` : ''}
-
-    ${
-        [r.venueSetup, LEAD_POWER[r.power], r.recurrence, r.incumbent].some(Boolean)
-            ? `<p class="lead-facts">
-      ${r.venueSetup ? `<span title="Venue setup">🏟 ${esc(r.venueSetup)}</span>` : ''}
-      ${LEAD_POWER[r.power] ? `<span class="is-power-${r.power}" title="Power">⚡ ${esc(LEAD_POWER[r.power])}</span>` : ''}
-      ${r.recurrence ? `<span title="When it runs">🔁 ${esc(r.recurrence)}</span>` : ''}
-      ${r.incumbent ? `<span title="${attr(r.incumbent)}">🎤 Supplier: ${esc(r.incumbent)}</span>` : ''}
-    </p>`
-            : ''
-    }
     ${leadFreshHtml(doc || r)}`;
 }
 
