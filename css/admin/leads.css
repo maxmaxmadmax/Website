@@ -3694,7 +3694,11 @@ body.ad-rate-app .rt-wrap {
 .lead-surface {
     display: grid;
     gap: 10px;
+    grid-template-columns: minmax(0, 1fr); /* never wider than the panel */
     margin: 10px 0 6px;
+}
+.lead-surface .lead-next-note {
+    white-space: normal; /* the whole next step, wrapped */
 }
 .lead-sf-list {
     list-style: none;
