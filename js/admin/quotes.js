@@ -1105,7 +1105,6 @@ function quoteBuilderHtml() {
             </div>
           </div>
           <div class="qb-meta">
-            <p class="qb-tagline">Good People<br>Great Events</p>
             <div class="qb-mgrid">
               ${quoteDraft.isTemplate ? metaRow('Template', `<strong>${esc(quoteDraft.templateName || 'Untitled')}</strong>`) : metaRow(docWord + ' number', `<strong>${esc(num)}</strong>`)}
               ${metaRow('Status', pill('Draft'))}

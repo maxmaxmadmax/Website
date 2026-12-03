@@ -297,15 +297,6 @@
 .qb-meta {
     min-width: 320px;
 }
-.qb-tagline {
-    margin: 0 0 10px;
-    text-align: right;
-    font-style: italic;
-    font-weight: 700;
-    line-height: 1.15;
-    font-size: 1.15rem;
-    color: var(--ad-orange);
-}
 .qb-mgrid {
     display: flex;
     flex-direction: column;
@@ -877,9 +868,6 @@
     .qb-meta {
         min-width: 0;
         width: 100%;
-    }
-    .qb-tagline {
-        text-align: left;
     }
     .qb-parties,
     .qb-foot,
