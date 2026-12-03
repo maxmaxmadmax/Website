@@ -424,6 +424,9 @@ function quoteMoney(quote) {
     return { subtotalCents: subtotal, discountCents: discount, netCents: net, gstCents: gst, totalCents: net + gst };
 }
 
+// a photo uploaded from the quote builder (poster, sale line photos)
+const QUOTE_IMG_RE = /^https:\/\/firebasestorage\.googleapis\.com\/v0\/b\/soundzgood-8c86f[\w.-]*\/o\/quote-images%2F[^\s"'<>]+$/;
+
 function sanitizeQuote(q) {
     const text = (v, max) =>
         String(v == null ? '' : v)
@@ -504,6 +507,11 @@ function sanitizeQuote(q) {
             if (l.perf === true) line.perf = true; // the DJ's performance fee (super is worked out on it)
             if (l.superLine === true) line.superLine = true; // the performer super line itself
             if (l.accom === true) line.accom = true; // "accommodation provided by the venue" note
+            // SALE / INSTALL line photo: this document's own photo, or removed (the catalog photo is the default)
+            if (customer.eventType === 'sale' && (type === 'item' || type === 'custom') && !l.resType) {
+                if (QUOTE_IMG_RE.test(String(l.photoUrl || ''))) line.photoUrl = String(l.photoUrl).slice(0, 600);
+                else if (l.photoOff === true) line.photoOff = true;
+            }
             // SALE / INSTALL item: supplier + your cost stay in admin (getQuote strips them)
             if (l.sale === true) {
                 line.sale = true;
@@ -545,11 +553,7 @@ function sanitizeQuote(q) {
         payFull: q.payFull === true, // "pay in full up front" - no deposit option
         isTemplate: q.isTemplate === true, // Sales Pipeline > Templates: a DJ gig invoice to copy - never sent
         templateName: text(q.templateName, 80), // its own name, e.g. "Grand View Friday"
-        posterUrl: /^https:\/\/firebasestorage\.googleapis\.com\/v0\/b\/soundzgood-8c86f[\w.-]*\/o\/quote-images%2F[^\s"'<>]+$/.test(
-            String(q.posterUrl || '')
-        )
-            ? String(q.posterUrl).slice(0, 600)
-            : '', // event poster on the quote
+        posterUrl: QUOTE_IMG_RE.test(String(q.posterUrl || '')) ? String(q.posterUrl).slice(0, 600) : '', // event poster on the quote
         labourPH: { setup: !!(q.labourPH && q.labourPH.setup), pack: !!(q.labourPH && q.labourPH.pack) },
         labourOff: { setup: !!(q.labourOff && q.labourOff.setup), pack: !!(q.labourOff && q.labourOff.pack) },
         labourPackDate: /^\d{4}-\d{2}-\d{2}$/.test(String(q.labourPackDate || '')) ? String(q.labourPackDate) : '',

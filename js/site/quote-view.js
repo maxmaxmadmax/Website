@@ -24,9 +24,9 @@
 
 /* ---------- 1  Setup ---------- */
 
-import { TERMS, TERMS_INTRO, termBodyHtml } from './terms-data.js?v=897';
-import { DJ_TERMS, DJ_TERMS_INTRO } from './dj-terms-data.js?v=897'; // DJ / entertainment quotes
-import { firebaseConfig, functionsRegion, isFirebaseConfigured } from './firebase-config.js?v=897';
+import { TERMS, TERMS_INTRO, termBodyHtml } from './terms-data.js?v=898';
+import { DJ_TERMS, DJ_TERMS_INTRO } from './dj-terms-data.js?v=898'; // DJ / entertainment quotes
+import { firebaseConfig, functionsRegion, isFirebaseConfigured } from './firebase-config.js?v=898';
 
 const SDK = 'https://www.gstatic.com/firebasejs/10.14.1';
 
@@ -585,9 +585,12 @@ function lineRow(doc, l, i) {
     }
 
     const isDisc = l.type === 'discount';
+    // sale / install: the item's photo to the left (rows without one get no gap)
+    const pic = !isDisc && LINE_PHOTO_RE.test(String(l.photo || '')) ? `<img class="qv-lphoto" src="${esc(l.photo)}" alt="">` : '';
+    const words = `${esc(plainRowName(l, doc.djJob))}${l.description ? `<span class="qv-sub">${esc(l.description)}</span>` : ''}${isDisc && doc.prod.pct ? `<span class="qv-sub qv-save">You save ${doc.prod.pct}% on equipment hire</span>` : ''}`;
     const row = `
       <tr${isDisc ? ' class="qv-row-disc"' : ''}>
-        <td class="qv-desc">${esc(plainRowName(l, doc.djJob))}${l.description ? `<span class="qv-sub">${esc(l.description)}</span>` : ''}${isDisc && doc.prod.pct ? `<span class="qv-sub qv-save">You save ${doc.prod.pct}% on equipment hire</span>` : ''}</td>
+        <td class="qv-desc">${pic ? `<span class="qv-pdesc">${pic}<span>${words}</span></span>` : words}</td>
         <td class="qv-num">${isDisc ? '' : hoursOf(doc, l)}</td>
         <td class="qv-num">${isDisc ? '' : money(l.unitCents)}</td>
         <td class="qv-num">${isDisc ? '' : esc(lineDays(l, days))}</td>
@@ -823,6 +826,8 @@ const BLURB = {
 /*  Investment rows that are never discounted. */
 const NO_DISCOUNT = ['Entertainment fee', 'Labour', 'Vehicles', 'Travel & transport', 'Local delivery & pickup', 'Booking & admin'];
 
+// sale / install line photos: uploaded on the quote or the catalog (Inventory) photo
+const LINE_PHOTO_RE = /^https:\/\/firebasestorage\.googleapis\.com\/v0\/b\/[\w.-]+\/o\/(quote-images|inventory)%2F[\w.%-]+\?[\w=&.-]+$/;
 const POSTER_RE = /^https:\/\/firebasestorage\.googleapis\.com\/v0\/b\/[\w.-]+\/o\/quote-images%2F[\w.%-]+\?[\w=&.-]+$/;
 
 function svgIcon(k) {

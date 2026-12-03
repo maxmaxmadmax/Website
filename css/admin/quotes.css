@@ -119,6 +119,40 @@
     font-size: 0.75rem;
 }
 /* sale / install items: supplier, your cost and margin under the name */
+/* sale / install line photo: thumbnail + add / replace / remove */
+.qb-lphoto {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin: 0 0 4px;
+}
+
+.qb-lphoto img {
+    width: 44px;
+    height: 44px;
+    object-fit: cover;
+    border-radius: 6px;
+    border: 1px solid #e5e5e5;
+    background: #fff;
+}
+
+.qb-lphoto-btn {
+    font: inherit;
+    font-size: 11px;
+    color: #ff6b00;
+    background: none;
+    border: 0;
+    padding: 0;
+    cursor: pointer;
+    text-decoration: underline;
+}
+
+.qb-lphoto-msg {
+    font-size: 11px;
+    color: #888;
+}
+
 .qb-sale-meta {
     display: flex;
     flex-wrap: wrap;

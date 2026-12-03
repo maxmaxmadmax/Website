@@ -121,6 +121,23 @@
     font-weight: 600;
 }
 
+/* sale / install: a small item photo left of the description */
+.qv-pdesc {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.qv-lphoto {
+    flex: none;
+    width: 48px;
+    height: 48px;
+    object-fit: cover;
+    border-radius: 6px;
+    border: 1px solid #e5e5e5;
+    background: #fff;
+}
+
 .qv-row-disc td {
     color: var(--sg-green);
 }

@@ -867,6 +867,40 @@ async function uploadQuotePoster(file) {
     }
 }
 
+/*  SALE / INSTALL LINE PHOTOS (Max, 3 Dec 2026): one optional photo per item or custom line.
+    Default = the catalog (Inventory) photo. photoUrl = this document's own photo,
+    photoOff = removed on this document. The catalog itself is never changed. */
+const linePhotoOk = (l) => !!l && (l.type === 'item' || l.type === 'custom') && !l.resType && !l.accom && !l.superLine && !l.perf;
+function linePhotoHtml(l, inv) {
+    if (!isSale(quoteDraft) || !linePhotoOk(l)) return '';
+    const cat = (l.itemId && (inv[l.itemId] || {}).photoUrl) || '';
+    const src = l.photoOff ? '' : l.photoUrl || cat;
+    const own = !!l.photoUrl || !!l.photoOff;
+    return `<span class="qb-lphoto">${src ? `<img src="${attr(src)}" alt="">` : ''}
+      <label class="qb-lphoto-btn">${src ? 'Replace photo' : '+ Photo'}<input type="file" accept="image/*" data-lphoto hidden></label>
+      ${src ? '<button type="button" class="qb-lphoto-btn" data-lphoto-del>Remove</button>' : ''}
+      ${cat && own ? '<button type="button" class="qb-lphoto-btn" data-lphoto-reset>Use catalog photo</button>' : ''}
+      <em class="qb-lphoto-msg"></em></span>`;
+}
+async function uploadLinePhoto(row, file) {
+    const l = quoteDraft.lines[Number(row.getAttribute('data-ql'))];
+    if (!l) return;
+    const msg = row.querySelector('.qb-lphoto-msg');
+    if (msg) msg.textContent = 'Uploading…';
+    try {
+        const { ref, uploadBytes, getDownloadURL } = fb.st;
+        const small = await shrinkPhoto(file, 800);
+        const path =
+            'quote-images/line-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + (small.type === 'image/webp' ? '.webp' : '');
+        await uploadBytes(ref(fb.storage, path), small, { contentType: small.type || file.type });
+        l.photoUrl = await getDownloadURL(ref(fb.storage, path)); // l is the line itself, so a re-order meanwhile is fine
+        delete l.photoOff;
+        renderQuoteLines(); // also autosaves
+    } catch (e) {
+        if (msg) msg.textContent = 'Upload failed - ' + (e.message || 'try again');
+    }
+}
+
 /*  Event type "Custom photo": your own image (e.g. the gig poster) behind the top of the customer's quote. */
 function posterBoxHtml() {
     return `<div class="qb-poster">
@@ -1525,6 +1559,7 @@ function renderQuoteLines() {
       <div class="qb-row is-sale" data-ql="${i}" data-top>
         <div class="qb-cell qb-c-grip"><span class="qb-grip" title="Drag to reorder">&#10303;</span></div>
         <div class="qb-cell qb-c-desc">
+          ${linePhotoHtml(l, inv)}
           <input class="qb-name" data-lf="name" value="${attr(l.name)}" placeholder="Item - make and model">
           <span class="qb-sale-meta"><input data-lf="supplier" value="${attr(l.supplier || '')}" placeholder="Supplier (e.g. Store DJ)">
             <label>Your cost $<input class="qb-num" type="number" min="0" step="1" data-lf="costCents" value="${attr(l.costCents ? l.costCents / 100 : '')}"></label>
@@ -1546,6 +1581,7 @@ function renderQuoteLines() {
       <div class="qb-row" data-ql="${i}" data-top>
         <div class="qb-cell qb-c-grip"><span class="qb-grip" title="Drag to reorder">&#10303;</span></div>
         <div class="qb-cell qb-c-desc${isSmartLine(l) ? ' is-smart' : ''}"${isSmartLine(l) ? ' title="Smart line - filled in per gig"' : ''}>
+          ${linePhotoHtml(l, inv)}
           <input class="qb-name" data-lf="name" value="${attr(l.name)}" placeholder="Item name">
           ${sysTag(l.itemId)}
           ${l.description || isSmartLine(l) ? `<span class="qb-sub">${esc(l.description || '')}${isSmartLine(l) ? '<span class="qb-smart-note">Smart Calculator</span>' : ''}</span>` : ''}${stockWarn(l)}
@@ -2703,6 +2739,17 @@ function wireQuoteBuilder() {
                 renderQuoteLines();
                 return;
             }
+            // line photo: Remove (this document only) or back to the catalog photo
+            const pd = e.target.closest('[data-lphoto-del], [data-lphoto-reset]');
+            if (pd) {
+                const pl = quoteDraft.lines[Number(pd.closest('[data-ql]').getAttribute('data-ql'))];
+                if (!pl) return;
+                delete pl.photoUrl;
+                if (pd.hasAttribute('data-lphoto-del')) pl.photoOff = true;
+                else delete pl.photoOff;
+                renderQuoteLines();
+                return;
+            }
             const del = e.target.closest('[data-ql-del]');
             if (!del) return;
             const i = Number(del.closest('[data-ql]').getAttribute('data-ql'));
@@ -2750,6 +2797,10 @@ function wireQuoteBuilder() {
     });
     wrap.addEventListener('change', (e) => {
         const t = e.target;
+        if (t.dataset && t.dataset.lphoto != null) {
+            if (t.files && t.files[0]) uploadLinePhoto(t.closest('[data-ql]'), t.files[0]);
+            return;
+        }
         if (t.dataset && t.dataset.lf === 'qty') {
             const row = t.closest('[data-ql]');
             if (row) {

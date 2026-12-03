@@ -752,13 +752,17 @@ exports.getQuote = onCall({ secrets: [STRIPE_SECRET_KEY] }, async (request) => {
         if (o.type === 'labour' && o.description) o.description = String(o.description).replace(/@.*$/, '').trim();
         return o;
     });
+    const catPhoto = {}; // catalog photos, for sale / install line photos
     const kitIds = [...new Set(lines.filter((l) => l.itemId).map((l) => l.itemId))]; // all gear lines: used for the Audio / Lighting / Staging breakdown too
     if (kitIds.length) {
         try {
             const docs = await db.getAll(...kitIds.map((id) => db.collection('inventory').doc(id)));
             const cat = {};
             docs.forEach((d) => {
-                if (d.exists) cat[d.id] = String(d.data().category || '');
+                if (d.exists) {
+                    cat[d.id] = String(d.data().category || '');
+                    catPhoto[d.id] = String(d.data().photoUrl || '');
+                }
             });
             lines.forEach((l) => {
                 if (l.itemId) l.category = cat[l.itemId] || '';
@@ -767,6 +771,17 @@ exports.getQuote = onCall({ secrets: [STRIPE_SECRET_KEY] }, async (request) => {
             logger.warn('getQuote categories', e);
         }
     }
+    // SALE / INSTALL: each item's photo - this document's own, else the catalog's, unless removed
+    const sale = (q.customer || {}).eventType === 'sale';
+    lines.forEach((l) => {
+        const own = l.photoUrl;
+        const off = l.photoOff === true;
+        delete l.photoUrl;
+        delete l.photoOff;
+        if (!sale || off || l.resType || (l.type !== 'item' && l.type !== 'custom')) return;
+        const p = own || (l.itemId && catPhoto[l.itemId]) || '';
+        if (p) l.photo = p;
+    });
 
     return {
         number: q.number,
