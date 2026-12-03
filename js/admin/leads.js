@@ -2055,6 +2055,7 @@ function renderLeadRows() {
 
 /*  Nothing to show: say why in plain words and offer the way out. */
 function leadEmptyHtml() {
+    if (state.leads == null) return '<div class="lead-empty"><p class="lead-empty-tip">Loading leads…</p></div>'; // not "No leads yet" while they load
     const search = (state.leadSearch || '').trim();
     const chip = state.leadChip || 'all';
     const picked = state.leadWeek || state.leadMonth ? leadCalPicked() : '';
