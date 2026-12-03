@@ -153,6 +153,41 @@ function leadWeekKey(r) {
     return isoWeekInfo(new Date(y, m - 1, d)).key;
 }
 
+/*  LAST TIME IT RAN, read out of "Last year's edition" ("Sat 11 Oct 2025 ·
+    ~2,800 people", "Fri 15 - Sun 17 May 2026", "2026 · 3–5 Jul"): an exact
+    'YYYY-MM-DD' when there's a day, 'YYYY-MM' for a month only, else ''.
+    Only past months count - it's the calendar's history of annual events. */
+const LEAD_MON_RE = '(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\\.?';
+function leadLastIso(r) {
+    const s = String(r.lastEdition || '');
+    if (!s) return '';
+    const pad = (n) => String(n).padStart(2, '0');
+    const mon = (m) => LEAD_MON.indexOf(m.slice(0, 3).toLowerCase()) + 1;
+    let iso = '';
+    let m = s.match(/\b(20\d\d)-(\d\d)-(\d\d)\b/);
+    if (m) iso = m[0];
+    // "11 Oct 2025", "15 - Sun 17 May 2026", "22–24 Mar 2019" -> the first day
+    if (
+        !iso &&
+        (m = s.match(new RegExp('\\b(\\d{1,2})(?:\\s*[–-]\\s*(?:[a-z]{3}\\s+)?\\d{1,2})?\\s+' + LEAD_MON_RE + ',?\\s+(20\\d\\d)\\b', 'i')))
+    )
+        iso = m[3] + '-' + pad(mon(m[2])) + '-' + pad(m[1]);
+    // "2026 · 3–5 Jul"
+    if (!iso && (m = s.match(new RegExp('\\b(20\\d\\d)\\b[^0-9]{0,6}(\\d{1,2})(?:\\s*[–-]\\s*\\d{1,2})?\\s+' + LEAD_MON_RE, 'i'))))
+        iso = m[1] + '-' + pad(mon(m[3])) + '-' + pad(m[2]);
+    // "Oct 2025"
+    if (!iso && (m = s.match(new RegExp('\\b' + LEAD_MON_RE + '\\s+(20\\d\\d)\\b', 'i')))) iso = m[2] + '-' + pad(mon(m[1]));
+    const now = new Date();
+    const nowKey = now.getFullYear() + '-' + pad(now.getMonth() + 1);
+    return iso && iso.slice(0, 7) < nowKey ? iso : '';
+}
+function leadLastWeekKey(r) {
+    const iso = leadLastIso(r);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return '';
+    const [y, m, d] = iso.split('-').map(Number);
+    return isoWeekInfo(new Date(y, m - 1, d)).key;
+}
+
 /*  "21–27 Sep 2026" for the week starting on the given Monday. */
 function weekRangeLabel(monday) {
     const sun = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 6);
@@ -288,8 +323,9 @@ function leadFiltered(ignoreMonth) {
         if (sf !== 'all' && leadSize(r) !== sf) return false;
         if (!leadChipMatch(r, chip)) return false;
         if ((state.leadRange || 'all') !== 'all' && !leadInRange(r, state.leadRange)) return false;
-        if (!ignoreMonth && state.leadMonth && leadMonthKey(r) !== state.leadMonth) return false;
-        if (!ignoreMonth && state.leadWeek && leadWeekKey(r) !== state.leadWeek) return false;
+        if (!ignoreMonth && state.leadMonth && leadMonthKey(r) !== state.leadMonth && leadLastIso(r).slice(0, 7) !== state.leadMonth)
+            return false;
+        if (!ignoreMonth && state.leadWeek && leadWeekKey(r) !== state.leadWeek && leadLastWeekKey(r) !== state.leadWeek) return false;
         if (!needle) return true;
         return [
             r.title,
@@ -534,7 +570,7 @@ function leadFyWeek(monday) {
 }
 
 const VERDICT_LANE = { chase: 'high', save: 'medium', pass: 'low' };
-const LANE_WORD = { won: 'won', high: 'chase', medium: 'maybe', low: 'skip' };
+const LANE_WORD = { won: 'won', high: 'chase', medium: 'maybe', low: 'skip', past: 'ran then' };
 
 function leadCalendarHtml() {
     const now = new Date();
@@ -567,7 +603,18 @@ function leadCalendarHtml() {
     const monthLeads = {};
     const weekLeads = {};
     leadFiltered(true).forEach((r) => {
+        // last time it ran: a grey "last year" dot, so going back reads as a history of annual events
+        const lk = leadLastIso(r).slice(0, 7);
+        const lw = leadLastWeekKey(r);
         const k = leadMonthKey(r);
+        if (lk && lk !== k) {
+            monthLeads[lk] = (monthLeads[lk] || 0) + 1;
+            (byMonth[lk] = byMonth[lk] || []).push('past');
+            if (lw && lw !== leadWeekKey(r)) {
+                weekLeads[lw] = (weekLeads[lw] || 0) + 1;
+                (byWeek[lw] = byWeek[lw] || []).push('past');
+            }
+        }
         if (!k) return;
         const wk = leadWeekKey(r);
         monthLeads[k] = (monthLeads[k] || 0) + 1;
@@ -601,8 +648,8 @@ function leadCalendarHtml() {
         }
     });
 
-    const rank = { won: -1, high: 0, medium: 1, low: 2 };
-    const tally = { won: 0, high: 0, medium: 0, low: 0 };
+    const rank = { won: -1, high: 0, medium: 1, low: 2, past: 3 };
+    const tally = { won: 0, high: 0, medium: 0, low: 0, past: 0 };
     let cells = '';
 
     monthKeys.forEach((key) => {
@@ -627,7 +674,7 @@ function leadCalendarHtml() {
                 const range = weekRangeLabel(w.monday);
                 const on = state.leadWeek === w.key;
                 const isToday = w.key === today.key;
-                const cnt = { won: 0, high: 0, medium: 0, low: 0 };
+                const cnt = { won: 0, high: 0, medium: 0, low: 0, past: 0 };
                 list.forEach((p) => {
                     cnt[p]++;
                 });
@@ -636,9 +683,9 @@ function leadCalendarHtml() {
                 const dots = list.length
                     ? ['won', 'high', 'medium', 'low']
                           .map((p) => (cnt[p] ? `<i class="lead-cdot is-${p}">${cnt[p]}</i>` : '<i class="lead-cdot is-empty"></i>'))
-                          .join('')
+                          .join('') + (cnt.past ? `<i class="lead-cdot is-past">${cnt.past}</i>` : '')
                     : '';
-                const breakdown = ['won', 'high', 'medium', 'low']
+                const breakdown = ['won', 'high', 'medium', 'low', 'past']
                     .filter((p) => cnt[p])
                     .map((p) => `${cnt[p]} ${LANE_WORD[p]}`)
                     .join(', ');
@@ -674,6 +721,8 @@ function leadCalendarHtml() {
       <span><i class="lead-dot is-high"></i> Chase (${tally.high})</span>
       <span><i class="lead-dot is-medium"></i> Maybe (${tally.medium})</span>
       <span><i class="lead-dot is-low"></i> Skip (${tally.low})</span>
+      <span><i class="lead-dot is-past"></i> Last time it ran (${tally.past})</span>
+      ${state.leadCalOffset ? '' : '<button type="button" class="lead-cal-link" data-lead-cal="-12">‹ Look back a year</button>'}
       ${state.leadCalOffset ? '<button type="button" class="lead-cal-link" data-lead-cal="today">Back to this month</button>' : ''}
       ${picked ? `<button type="button" class="lead-cal-clear" data-lead-clear="1">Showing ${esc(picked)} &times;</button>` : ''}
     </div>`;
@@ -2461,6 +2510,7 @@ function leadOverviewHtml(r, doc) {
         ['Who does it now', /soundzgood/i.test(r.incumbent || '') ? 'Us — ' + r.incumbent : r.incumbent],
         ['Money', money],
         ['Last year', r.lastEdition],
+        ['Past acts', r.liveMusic], // who played in past years (Phil)
         ['Why it fits', why.join(' ')]
     ]
         .map(([k, val]) => [k, String(val || '').trim()])

@@ -3798,3 +3798,9 @@ body.ad-rate-app .rt-wrap {
     color: var(--ad-ink, #111);
     overflow-wrap: anywhere;
 }
+
+/* calendar history: the last time each event ran, in grey */
+.lead-dot.is-past,
+.lead-cdot.is-past {
+    background: #9aa0a6;
+}
