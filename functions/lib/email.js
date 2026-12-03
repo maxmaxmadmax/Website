@@ -106,7 +106,7 @@ function customTemplate(event) {
 function shell(inner) {
     return [
         '<!doctype html>',
-        '<html><body style="margin:0;padding:24px;background:#f4f4f5;font-family:Arial,Helvetica,sans-serif;">',
+        '<html><head><meta charset="utf-8"><meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light only"><style>:root{color-scheme:light only;supported-color-schemes:light only}</style></head><body style="margin:0;padding:24px;background:#f4f4f5;font-family:Arial,Helvetica,sans-serif;">',
         '<div style="max-width:600px;margin:auto;background:#fff;border-radius:10px;overflow:hidden;">',
         '<div style="background:#111;padding:24px;">',
         '<p style="margin:0;color:#ff6b00;font-size:12px;letter-spacing:2px;text-transform:uppercase;">',
@@ -151,7 +151,7 @@ function vendorHtml(booking, bookingId, event) {
     </tr>`;
 
     return `<!doctype html>
-<html><body style="margin:0;padding:24px;background:#f4f4f5;font-family:Arial,Helvetica,sans-serif;">
+<html><head><meta charset="utf-8"><meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light only"><style>:root{color-scheme:light only;supported-color-schemes:light only}</style></head><body style="margin:0;padding:24px;background:#f4f4f5;font-family:Arial,Helvetica,sans-serif;">
   <div style="max-width:600px;margin:auto;background:#fff;border-radius:10px;overflow:hidden;">
 
     <div style="background:#111;padding:24px;">
@@ -268,7 +268,7 @@ function officeHtml(booking, bookingId, event) {
         <td style="padding:6px 0;font-size:13px;color:#111;">${esc(v)}</td></tr>`;
 
     return `<!doctype html>
-<html><body style="margin:0;padding:20px;background:#f4f4f5;font-family:Arial,Helvetica,sans-serif;">
+<html><head><meta charset="utf-8"><meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light only"><style>:root{color-scheme:light only;supported-color-schemes:light only}</style></head><body style="margin:0;padding:20px;background:#f4f4f5;font-family:Arial,Helvetica,sans-serif;">
   <div style="max-width:560px;margin:auto;background:#fff;border-radius:8px;padding:20px;">
     <h2 style="margin:0 0 4px;font-size:17px;color:#111;">New vendor confirmed</h2>
     <p style="margin:0 0 16px;font-size:13px;color:#666;">${esc(event.name || '')}</p>
