@@ -3811,3 +3811,47 @@ body.ad-rate-app .rt-wrap {
 .lead-cdot.is-past {
     background: #9aa0a6;
 }
+
+/* picked a month / week: its quotes & jobs above the leads */
+.lead-pq {
+    margin: 0 0 12px;
+    padding: 10px 12px;
+    background: var(--ad-white);
+    border: 1px solid var(--ad-line);
+    border-radius: 12px;
+}
+.lead-pq-h {
+    margin: 0 0 6px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--ad-muted);
+}
+.lead-pq-row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 4px;
+    color: var(--ad-ink);
+    text-decoration: none;
+    font-size: 0.88rem;
+    border-top: 1px solid var(--ad-line);
+}
+.lead-pq-row:first-of-type {
+    border-top: 0;
+}
+.lead-pq-row:hover {
+    background: var(--ad-orange-soft);
+}
+.lead-pq-name {
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.lead-pq-when,
+.lead-pq-st {
+    color: var(--ad-muted);
+    font-size: 0.8rem;
+    white-space: nowrap;
+}

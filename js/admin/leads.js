@@ -300,13 +300,9 @@ function leadCategories() {
     return [...set].sort((a, b) => a.localeCompare(b));
 }
 
-/*  A month / week picked BEFORE today = looking at history: show every lead
-    that ran then, whatever chip is on (Follow-ups would hide nearly all). */
-function leadPickedPast() {
-    const now = new Date();
-    const nowKey = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
-    return (!!state.leadMonth && state.leadMonth < nowKey) || (!!state.leadWeek && state.leadWeek < isoWeekInfo(now).key);
-}
+/*  The calendar shows EVERY lead, whatever chip is on, and picking a month /
+    week on it lists everything then (Follow-ups would hide nearly all) - so
+    the big number on the month always matches the list (Max, 4 Dec 2026). */
 function leadFiltered(ignoreMonth, ignoreChip) {
     const rows = state.leads || [];
     const f = state.leadFilter || 'all';
@@ -316,7 +312,7 @@ function leadFiltered(ignoreMonth, ignoreChip) {
     const kf = state.leadContactFilter || 'all';
     const rf = state.leadRegionFilter || 'all';
     const sf = state.leadSizeFilter || 'all';
-    const chip = ignoreChip || (!ignoreMonth && leadPickedPast()) ? 'all' : state.leadChip || 'all';
+    const chip = ignoreChip || (!ignoreMonth && (state.leadMonth || state.leadWeek)) ? 'all' : state.leadChip || 'all';
     const needle = (state.leadSearch || '').trim().toLowerCase();
     return rows.filter((r) => {
         if (f !== 'all' && (r.stage || 'new') !== f) return false;
@@ -579,6 +575,51 @@ function leadFyWeek(monday) {
 const VERDICT_LANE = { chase: 'high', save: 'medium', pass: 'low' };
 const LANE_WORD = { won: 'won', high: 'chase', medium: 'maybe', low: 'skip', quoted: 'quoted', past: 'ran then' };
 
+/*  Quotes / jobs with an event date (picked, or typed like "Tue 22 June 2027"):
+    [{ q, iso, booked }]. Booked = deposit in or paid. Cancelled, declined,
+    expired, vendor sites and templates are left off.                     */
+function leadCalQuotes() {
+    const out = [];
+    (state.quoteDocs || []).forEach((q) => {
+        if (q.vendor || q.isTemplate || ['cancelled', 'declined', 'expired'].includes(q.status)) return;
+        let iso = q.hire && q.hire.startDate;
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(String(iso || ''))) {
+            const m = String((q.customer && q.customer.eventDate) || '').match(
+                new RegExp('\\b(\\d{1,2})(?:st|nd|rd|th)?\\s+' + LEAD_MON_RE + ',?\\s+(20\\d\\d)\\b', 'i')
+            );
+            iso = m
+                ? m[3] + '-' + String(LEAD_MON.indexOf(m[2].slice(0, 3).toLowerCase()) + 1).padStart(2, '0') + '-' + m[1].padStart(2, '0')
+                : '';
+        }
+        if (iso) out.push({ q, iso, booked: q.status === 'paid' || q.paymentStatus === 'deposit' || q.paymentStatus === 'paid' });
+    });
+    return out;
+}
+
+/*  Picked a month / week on the calendar: its quotes and booked jobs too,
+    above the leads, so a gold badge always leads somewhere.              */
+function leadPickedQuotesHtml() {
+    if (!state.leadMonth && !state.leadWeek) return '';
+    const hits = leadCalQuotes()
+        .filter(({ iso }) => (state.leadWeek ? leadWeekKey({ eventDate: iso }) === state.leadWeek : iso.slice(0, 7) === state.leadMonth))
+        .sort((a, b) => a.iso.localeCompare(b.iso));
+    if (!hits.length) return '';
+    return `<div class="lead-pq">
+      <p class="lead-pq-h">Quotes &amp; jobs in ${esc(leadCalPicked())} (${hits.length})</p>
+      ${hits
+          .map(({ q, iso, booked }) => {
+              const c = q.customer || {};
+              const name = c.eventName || c.business || c.name || q.number || 'Quote';
+              return `<a class="lead-pq-row" href="#/quoteDocs?q=${attr(q.id)}">
+          <i class="lead-dot ${booked ? 'is-won' : 'is-quoted'}"></i>
+          <span class="lead-pq-name">${esc(name)}</span>
+          <span class="lead-pq-when">${esc(fmtLeadDate(iso))}</span>
+          <span class="lead-pq-st">${booked ? 'Booked' : esc(q.number || 'Quote')}</span></a>`;
+          })
+          .join('')}
+    </div>`;
+}
+
 function leadCalendarHtml() {
     const now = new Date();
     const nowKey = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
@@ -621,7 +662,7 @@ function leadCalendarHtml() {
             (byWeek[lw] = byWeek[lw] || []).push('past');
         }
     });
-    leadFiltered(true).forEach((r) => {
+    leadFiltered(true, true).forEach((r) => {
         const k = leadMonthKey(r);
         if (!k) return;
         const wk = leadWeekKey(r);
@@ -642,19 +683,8 @@ function leadCalendarHtml() {
     const wonViaLead = new Set((state.leads || []).filter((l) => l.stage === 'won' && l.linkedQuoteId).map((l) => l.linkedQuoteId));
     /*  QUOTED (Max, 4 Dec 2026): any other quote with an event date (picked,
         or typed like "Tue 22 June 2027") gets a gold-outlined badge on its week. */
-    (state.quoteDocs || []).forEach((q) => {
-        if (q.vendor || q.isTemplate || wonViaLead.has(q.id) || ['cancelled', 'declined', 'expired'].includes(q.status)) return;
-        const booked = q.status === 'paid' || q.paymentStatus === 'deposit' || q.paymentStatus === 'paid';
-        let iso = q.hire && q.hire.startDate;
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(String(iso || ''))) {
-            const m = String((q.customer && q.customer.eventDate) || '').match(
-                new RegExp('\\b(\\d{1,2})(?:st|nd|rd|th)?\\s+' + LEAD_MON_RE + ',?\\s+(20\\d\\d)\\b', 'i')
-            );
-            iso = m
-                ? m[3] + '-' + String(LEAD_MON.indexOf(m[2].slice(0, 3).toLowerCase()) + 1).padStart(2, '0') + '-' + m[1].padStart(2, '0')
-                : '';
-        }
-        if (!iso) return;
+    leadCalQuotes().forEach(({ q, iso, booked }) => {
+        if (wonViaLead.has(q.id)) return;
         const r = { eventDate: iso };
         const k = leadMonthKey(r);
         const wk = leadWeekKey(r);
@@ -1576,6 +1606,7 @@ function leadMainHtml() {
           ${nf ? '<button type="button" class="lead-cal-link" data-lead-reset="filters">Clear filters</button>' : ''}
         </div>
 
+        <div id="lead-pq"></div>
         <div class="lead-mcards" id="lead-mcards"></div>
         <div class="ad-table-wrap inv-table-wrap lead-table-wrap">
           <table class="ad-table lead-table lead-table-v2">
@@ -2044,6 +2075,8 @@ function renderLeadRows() {
     const foot = document.getElementById('lead-foot');
     if (!host) return;
     const all = leadSorted(leadFiltered());
+    const pq = document.getElementById('lead-pq');
+    if (pq) pq.innerHTML = leadPickedQuotesHtml();
     const per = state.leadPerPage || 10;
     const pages = Math.max(1, Math.ceil(all.length / per));
     if (state.leadPage > pages) state.leadPage = pages;
@@ -2133,7 +2166,8 @@ function leadEmptyHtml() {
     const nf = leadFiltersOn();
     const why = [];
     if (search) why.push(`matching “${esc(search)}”`);
-    if (chip !== 'all') why.push(`in ${esc(LEAD_CHIP_NAME[chip] || (LEAD_MORE_CHIPS.find(([k]) => k === chip) || ['', chip])[1])}`);
+    if (chip !== 'all' && !picked)
+        why.push(`in ${esc(LEAD_CHIP_NAME[chip] || (LEAD_MORE_CHIPS.find(([k]) => k === chip) || ['', chip])[1])}`);
     if (picked) why.push(`in ${esc(picked)}`);
     if (nf) why.push(`with ${nf} filter${nf === 1 ? '' : 's'} on`);
     const btn = (k, l) => `<button type="button" class="lead-cta lead-empty-btn" data-lead-reset="${k}">${l}</button>`;
