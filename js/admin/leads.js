@@ -1532,7 +1532,7 @@ function leadWhy(r) {
             .replace(/\s+/g, ' ')
             .trim()
             .replace(/^[-–—:\s]+/, '');
-        const cut = t.split(/(?<=[.!?])\s/)[0];
+        const cut = t.split(/(?<=[.!?])\s/)[0].replace(/\.$/, '');
         return cut.length > 60 ? cut.slice(0, 57).replace(/\s+\S*$/, '') + '…' : cut;
     };
     // Max's reason when he sorted it ("Chasing — Past client - Mackay Turf Club", "Max adds: Good potential. ABMC job")
@@ -1546,8 +1546,8 @@ function leadWhy(r) {
             return b ? b[1] : '';
         })
         .find((t) => t && !/^Max:\s*\w+\.?$/i.test(t.trim()));
+    if (/soundzgood/i.test(r.incumbent || '')) return 'We did it last time'; // the strongest reason
     if (mine) return short(mine);
-    if (/soundzgood/i.test(r.incumbent || '')) return 'We did it last time';
     if (String(r.whyFit || '').trim()) return short(r.whyFit);
     if (/^\s*annual/i.test(r.recurrence || '')) return 'Annual event';
     return '';
@@ -2924,7 +2924,7 @@ function leadDetailHtml() {
           ${recurring ? '<span class="ad-pill lead-cat is-recur">Recurring event</span>' : ''}
           ${r.category ? `<span class="ad-pill lead-cat">${esc(r.category)}</span>` : `<span class="ad-pill lead-cat is-type">${esc(LEAD_TYPES[type])}</span>`}
           ${leadStagePill2(r.stage)}
-          ${r.verdict ? `<span class="lead-verdict is-${attr(r.verdict)}">${esc(LEAD_VERDICT[r.verdict] || r.verdict)}</span>` : ''}
+          ${(doc || r).verdict ? `<span class="lead-verdict is-${attr((doc || r).verdict)}" title="Your sorting call">${esc({ chase: 'Chase', save: 'Saved for later', ...LEAD_VERDICT }[(doc || r).verdict] || (doc || r).verdict)}</span>` : ''}
           ${r.grokRating ? `${grokPill(r.grokRating)}${r.winPct ? `<span class="lead-win">${esc(r.winPct)}% win</span>` : ''}` : ''}
           ${leadNeedsContact(r) ? '<span class="lead-flag">Needs contact</span>' : ''}
           ${r.imageBroken ? '<span class="lead-flag is-stale" title="Their photo link stopped working - they have probably updated their site. Queued for the research to re-check.">⚠ Photo gone — may be out of date</span>' : ''}
