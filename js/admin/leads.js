@@ -2458,11 +2458,11 @@ function leadOverviewHtml(r, doc) {
             : ''
     }
 
-    <h3 class="lead-sec">Why It Fits SoundzGood</h3>
+    ${needs.length || r.whyFit ? '<h3 class="lead-sec">Why It Fits SoundzGood</h3>' : ''}
     ${
         needs.length
             ? `<ul class="lead-fit">${needs.map((n) => `<li><span class="lead-fit-ico" aria-hidden="true">${LEAD_OV_SVG.check}</span>${esc(n)}</li>`).join('')}</ul>`
-            : '<p class="lead-ov-empty">No requirements yet — add them under Details.</p>'
+            : ''
     }
     ${r.whyFit ? `<p class="lead-fit-why">${esc(r.whyFit)}</p>` : ''}
 
@@ -2483,7 +2483,7 @@ function leadOverviewHtml(r, doc) {
     matters - the next step, km, organiser and the contact (only what we
     have - nothing says "not provided") - and one ··· menu for the actions.
     Everything else is behind "All details".                              */
-function leadSurfaceHtml(r) {
+function leadSurfaceHtml(r, doc) {
     const linkedQ = r.linkedQuoteId ? (state.quoteDocs || []).find((x) => x.id === r.linkedQuoteId) : null;
     const links = leadLinks(r);
     const web = links.find((l) => l.kind === 'web');
@@ -2498,13 +2498,18 @@ function leadSurfaceHtml(r) {
         .trim();
     const org = leadOrganiser(r);
     const km = leadKmText(r);
+    // checked on an official page by the research - a small tick, not a pill
+    const ok = ['verified', 'added', 'updated'].includes((doc || r).contactCheck)
+        ? ' <i class="lead-sf-ok" title="Checked on an official page">✓</i>'
+        : '';
+    const sameAsOrg = who && org && (org.toLowerCase().includes(who.toLowerCase()) || who.toLowerCase().includes(org.toLowerCase()));
     const row = (ico, html) => `<li><span class="lead-sf-ico" aria-hidden="true">${ico}</span><span>${html}</span></li>`;
     const rows = [
         km ? row('🚚', esc(km)) : '',
         org ? row('🏢', esc(org)) : '',
-        who ? row('👤', esc(who)) : '',
-        phone ? row('📞', `<a href="tel:${attr(phone.replace(/[^\d+]/g, ''))}">${esc(phone)}</a>`) : '',
-        /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? row('✉', `<a href="mailto:${attr(email)}">${esc(email)}</a>`) : '',
+        who && !sameAsOrg ? row('👤', esc(who)) : '',
+        phone ? row('📞', `<a href="tel:${attr(phone.replace(/[^\d+]/g, ''))}">${esc(phone)}</a>${ok}`) : '',
+        /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? row('✉', `<a href="mailto:${attr(email)}">${esc(email)}</a>${ok}`) : '',
         web ? row('🌐', a(web.x, web.x.hostname.replace(/^www\./, ''))) : '',
         socials.length ? row('💬', socials.map((x) => a(x.x, socialNames[x.kind] || 'Social')).join(' · ')) : ''
     ].join('');
@@ -2737,7 +2742,13 @@ function leadDetailHtml() {
     const linkedQ = r.linkedQuoteId ? (state.quoteDocs || []).find((x) => x.id === r.linkedQuoteId) : null;
     const prio = leadPriority(r);
     const when = r.dateText || leadWhen(r);
-    const where = r.venue || r.town || '';
+    // just the venue's name on top - "YWAM Youth Precinct", not the whole address
+    const where =
+        String(r.venue || '')
+            .split(/\s*[(,]/)[0]
+            .trim() ||
+        r.town ||
+        '';
     const recurring = /annual|recurring|seasonal|every|weekly|monthly/i.test(r.dateText || '');
     const est = r.estValueCents ? r.estValueCents / 100 : '';
     const nContacts = leadContactCount(r);
@@ -2871,6 +2882,7 @@ function leadDetailHtml() {
       <button type="button" class="lead-act lead-act-wide lead-oc-add" data-lead-act="addcontact">＋ Add another contact</button>`;
 
     const notes = `
+      ${r.imageBroken ? '<p class="lead-flag is-stale lead-notes-flag">⚠ Their photo link stopped working — the info may be out of date. Queued for the research to re-check.</p>' : ''}
       ${leadResearchHtml(doc)}
       <label class="ad-field"><span>Your notes</span>
         <textarea class="ad-input lead-notes" rows="6" data-lf="notes" placeholder="Anything worth remembering...">${esc(r.notes)}</textarea></label>
@@ -2904,18 +2916,20 @@ function leadDetailHtml() {
         }
         ${
             !isNew && !deep
-                ? `<div class="lead-dtags">${leadStagePill2(r.stage)}</div>${leadSurfaceHtml(r)}`
+                ? `<p class="lead-dline">${esc(LEAD_STAGES[r.stage || 'new'] || 'New')}</p>${leadSurfaceHtml(r, doc)}`
                 : !isNew
-                  ? `${leadSurfaceHtml(r)}<div class="lead-dtags">
-          ${recurring ? '<span class="ad-pill lead-cat is-recur">Recurring event</span>' : ''}
-          ${r.category ? `<span class="ad-pill lead-cat">${esc(r.category)}</span>` : `<span class="ad-pill lead-cat is-type">${esc(LEAD_TYPES[type])}</span>`}
-          ${leadStagePill2(r.stage)}
-          ${(doc || r).verdict ? `<span class="lead-verdict is-${attr((doc || r).verdict)}" title="Your sorting call">${esc({ chase: 'Chase', save: 'Saved for later', ...LEAD_VERDICT }[(doc || r).verdict] || (doc || r).verdict)}</span>` : ''}
-          ${r.grokRating ? `${grokPill(r.grokRating)}${r.winPct ? `<span class="lead-win">${esc(r.winPct)}% win</span>` : ''}` : ''}
-          ${leadNeedsContact(r) ? '<span class="lead-flag">Needs contact</span>' : ''}
-          ${r.imageBroken ? '<span class="lead-flag is-stale" title="Their photo link stopped working - they have probably updated their site. Queued for the research to re-check.">⚠ Photo gone — may be out of date</span>' : ''}
-          ${doc && doc.enrichedAt ? `<button type="button" class="lead-research-pill ${(LEAD_CHECK[doc.contactCheck] || LEAD_CHECK.partial)[0]}" data-lead-tab="notes" title="Researched ${attr(fmtLeadDate(String(doc.enrichedAt).slice(0, 10)))} — open notes &amp; sources">🔎 ${esc((LEAD_CHECK[doc.contactCheck] || LEAD_CHECK.partial)[1])}</button>` : ''}
-        </div>`
+                  ? `<p class="lead-dline">${[
+                        r.category || LEAD_TYPES[type],
+                        LEAD_STAGES[r.stage || 'new'] || 'New',
+                        (doc || r).verdict
+                            ? { chase: 'Chase', save: 'Saved for later', ...LEAD_VERDICT }[(doc || r).verdict] || (doc || r).verdict
+                            : '',
+                        r.grokRating ? r.grokRating + (r.winPct ? ' ' + r.winPct + '% win' : '') : '',
+                        recurring ? 'Recurring' : ''
+                    ]
+                        .filter(Boolean)
+                        .map(esc)
+                        .join(' · ')}</p>${leadSurfaceHtml(r, doc)}`
                   : `<div class="lead-drate"><span>Fit</span>${leadFitRater(r.rating, true, '')}</div>`
         }
       </div>

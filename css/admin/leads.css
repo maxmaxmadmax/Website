@@ -2037,10 +2037,8 @@
     margin-top: 4px;
 }
 .lead-facts span {
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    max-width: calc(50% - 5px);
+    /* the whole fact, wrapped - nothing cut off */
+    white-space: normal;
 }
 .lead-facts .is-power-generator {
     color: var(--ad-orange-dark);
@@ -3751,4 +3749,22 @@ body.ad-rate-app .rt-wrap {
 .lead-sf-bar .lead-more-menu button[disabled] {
     opacity: 0.45;
     cursor: not-allowed;
+}
+
+/* the lead's tags as one plain grey line */
+.lead-dline {
+    margin: 4px 0 0;
+    font-size: 0.82rem;
+    color: var(--ad-muted);
+}
+.lead-sf-ok {
+    font-style: normal;
+    color: #1e7a46;
+    font-weight: 700;
+    margin-left: 4px;
+}
+.lead-notes-flag {
+    display: block;
+    margin: 0 0 10px;
+    white-space: normal;
 }
