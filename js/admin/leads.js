@@ -2108,6 +2108,7 @@ function openLead(id, tab) {
     leadDraft = leadFromDoc(doc);
     state.openLeadId = id;
     state.leadTab = tab || 'overview';
+    state.leadDeep = false; // each lead opens simple
     return true;
 }
 
@@ -2432,77 +2433,30 @@ function leadAbout(r, doc) {
 }
 
 function leadOverviewHtml(r, doc) {
-    const linkedQ = r.linkedQuoteId ? (state.quoteDocs || []).find((x) => x.id === r.linkedQuoteId) : null;
+    // the contact, km, next step and actions sit on top (leadSurfaceHtml) - this is the deeper read
     const v = leadValue(r);
-    const links = leadLinks(r);
-    const web = links.find((l) => l.kind === 'web');
-    const socials = links.filter((l) => l.kind !== 'web');
-    const short = (x) => x.hostname.replace(/^www\./, '') + (x.pathname.length > 1 ? x.pathname.replace(/\/$/, '') : '');
-    const a = (x, text) => `<a href="${attr(x.href)}" target="_blank" rel="noopener noreferrer">${esc(text)}</a>`;
-    const phone = String(r.phone || '').trim();
-    const email = String(r.email || '').trim();
-    const contactBits = [
-        /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? `<a href="mailto:${attr(email)}">${esc(email)}</a>` : '',
-        phone ? `<a href="tel:${attr(phone.replace(/[^\d+]/g, ''))}">${esc(phone)}</a>` : ''
-    ].filter(Boolean);
     const needs = leadNeedItems(r.needs);
-    const socialNames = { facebook: 'Facebook', instagram: 'Instagram', tiktok: 'TikTok', youtube: 'YouTube' };
-    const dash = '<span class="lead-ov-none">—</span>';
-    const fu = leadFollowState(r);
-    const fuDate = /^\d{4}-\d{2}-\d{2}/.test(String(r.followUp || '')) ? fmtLeadDate(String(r.followUp).slice(0, 10)) : '';
     const about = leadAbout(r, doc);
-    const eoi = leadEoi(r);
-    let eoiLeft = '';
-    if (eoi && eoi.state === 'closed') eoiLeft = ' (closed)';
-    else if (eoi && eoi.state === 'soon') eoiLeft = ` — ${eoi.days} day${eoi.days === 1 ? '' : 's'} left`;
-    let fuTag = '';
-    if (fu === 'overdue') fuTag = ' <span class="lead-fu is-overdue">overdue</span>';
-    else if (fu === 'due') fuTag = ' <span class="lead-fu is-due">this week</span>';
 
     return `
-    <div class="lead-actions">
-      <button type="button" class="lead-act is-primary" data-lead-act="email">✉ Prepare Outreach</button>
-      <button type="button" class="lead-act" data-lead-act="quote">${linkedQ ? '▦ Open ' + esc(linkedQ.number || 'Quote') : '＋ Create Quote'}</button>
-      <div class="lead-actions-row">
-        <button type="button" class="lead-act" data-lead-act="ics"${leadHasExactDate(r) ? '' : ' disabled title="Needs an exact event date"'}>📅 Add to Calendar</button>
-        <button type="button" class="lead-act" data-lead-act="won"${r.stage === 'won' ? ' disabled' : ''}>${r.stage === 'won' ? '🎉 Won' : '✓ Mark as Won'}</button>
-        <span class="lead-more-wrap">
-          <button type="button" class="lead-act lead-act-more" data-lead-act="more" aria-label="More actions" aria-haspopup="true">···</button>
-          <span class="lead-more-menu" role="menu">
-            <button type="button" role="menuitem" data-lead-act="delete">Delete lead</button>
-          </span>
-        </span>
-      </div>
-    </div>
-
-    ${
-        fuDate || r.nextAction || eoi
-            ? `<div class="lead-next${fu === 'overdue' || (eoi && eoi.state === 'soon') ? ' is-overdue' : ''}">
-      ${eoi ? `<p title="${attr(eoi.note)}"><strong>Supplier deadline:</strong> ${esc(fmtLeadDate(eoi.date))}${eoiLeft}${eoi.note ? ' · ' + esc(eoi.note) : ''}</p>` : ''}
-      ${fuDate ? `<p><strong>Follow up:</strong> ${esc(fuDate)}${fuTag}</p>` : ''}
-      ${r.nextAction ? `<p class="lead-next-note" title="${attr(r.nextAction)}"><strong>Next step:</strong> ${esc(r.nextAction)}</p>` : ''}
-    </div>`
-            : ''
-    }
-
-    ${leadFreshHtml(doc || r)}
     ${leadTipsHtml(doc || r)}
     <h3 class="lead-sec">About the Event</h3>
     ${about ? `<p class="lead-about" title="${attr(about)}">${esc(about)}</p>` : ''}
     ${String(r.pitch || '').trim() ? `<p class="lead-pitch" title="${attr(r.pitch)}"><b>Worth it?</b> ${esc(r.pitch)}</p>` : ''}
-    <div class="lead-ov-grid">
+    ${
+        r.crowd || v || r.haul || r.decisionMaker
+            ? `<div class="lead-ov-grid">
       <div>
-        ${leadOvItem(LEAD_OV_SVG.users, r.crowd ? esc(r.crowd) : dash, 'Expected attendance')}
+        ${r.crowd ? leadOvItem(LEAD_OV_SVG.users, esc(r.crowd), 'Expected attendance') : ''}
         ${v ? leadOvItem(LEAD_OV_SVG.money, v.src === 'quote' ? leadDollars(v.cents) + ' (quote)' : '~' + leadDollars(v.cents), 'Value') : ''}
-        ${leadKmText(r) || r.haul ? leadOvItem(LEAD_OV_SVG.road, esc([leadKmText(r), r.haul].filter(Boolean).join(' · ')), 'From Bowen') : ''}
       </div>
       <div>
-        ${leadOvItem(LEAD_OV_SVG.org, leadOrganiser(r) || r.decisionMaker ? esc(leadOrganiser(r) || r.decisionMaker) : dash, 'Organiser')}
-        ${web || !socials.length ? leadOvItem(LEAD_SVG.web, web ? a(web.x, short(web.x)) : dash, 'Website') : ''}
-        ${socials.length ? leadOvItem(LEAD_SVG[socials[0].kind] || LEAD_SVG.web, socials.map((s) => a(s.x, socialNames[s.kind] || 'Social')).join(' · '), 'Social media') : ''}
-        ${leadOvItem(LEAD_SVG.mail, contactBits.length ? contactBits.join('<br>') : dash, 'Contact')}
+        ${r.haul ? leadOvItem(LEAD_OV_SVG.road, esc(r.haul), 'Haul from Bowen') : ''}
+        ${r.decisionMaker ? leadOvItem(LEAD_OV_SVG.org, esc(r.decisionMaker), 'Decision maker') : ''}
       </div>
-    </div>
+    </div>`
+            : ''
+    }
 
     <h3 class="lead-sec">Why It Fits SoundzGood</h3>
     ${
@@ -2521,7 +2475,77 @@ function leadOverviewHtml(r, doc) {
       ${r.incumbent ? `<span title="${attr(r.incumbent)}">🎤 Supplier: ${esc(r.incumbent)}</span>` : ''}
     </p>`
             : ''
-    }`;
+    }
+    ${leadFreshHtml(doc || r)}`;
+}
+
+/*  THE LEAD, SIMPLE (Max's keep / go deep, 3 Dec 2026): on top only what
+    matters - the next step, km, organiser and the contact (only what we
+    have - nothing says "not provided") - and one ··· menu for the actions.
+    Everything else is behind "All details".                              */
+function leadSurfaceHtml(r) {
+    const linkedQ = r.linkedQuoteId ? (state.quoteDocs || []).find((x) => x.id === r.linkedQuoteId) : null;
+    const links = leadLinks(r);
+    const web = links.find((l) => l.kind === 'web');
+    const socials = links.filter((l) => l.kind !== 'web');
+    const socialNames = { facebook: 'Facebook', instagram: 'Instagram', tiktok: 'TikTok', youtube: 'YouTube' };
+    const a = (x, text) => `<a href="${attr(x.href)}" target="_blank" rel="noopener noreferrer">${esc(text)}</a>`;
+    const phone = String(r.phone || '').trim();
+    const email = String(r.email || '').trim();
+    const who = String(r.contactName || '')
+        .split(' — ')[0]
+        .split('(')[0]
+        .trim();
+    const org = leadOrganiser(r);
+    const km = leadKmText(r);
+    const row = (ico, html) => `<li><span class="lead-sf-ico" aria-hidden="true">${ico}</span><span>${html}</span></li>`;
+    const rows = [
+        km ? row('🚚', esc(km)) : '',
+        org ? row('🏢', esc(org)) : '',
+        who ? row('👤', esc(who)) : '',
+        phone ? row('📞', `<a href="tel:${attr(phone.replace(/[^\d+]/g, ''))}">${esc(phone)}</a>`) : '',
+        /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? row('✉', `<a href="mailto:${attr(email)}">${esc(email)}</a>`) : '',
+        web ? row('🌐', a(web.x, web.x.hostname.replace(/^www\./, ''))) : '',
+        socials.length ? row('💬', socials.map((x) => a(x.x, socialNames[x.kind] || 'Social')).join(' · ')) : ''
+    ].join('');
+
+    // the next step: follow-up date, supplier deadline, your note
+    const fu = leadFollowState(r);
+    const fuDate = /^\d{4}-\d{2}-\d{2}/.test(String(r.followUp || '')) ? fmtLeadDate(String(r.followUp).slice(0, 10)) : '';
+    const eoi = leadEoi(r);
+    let eoiLeft = '';
+    if (eoi && eoi.state === 'closed') eoiLeft = ' (closed)';
+    else if (eoi && eoi.state === 'soon') eoiLeft = ` — ${eoi.days} day${eoi.days === 1 ? '' : 's'} left`;
+    let fuTag = '';
+    if (fu === 'overdue') fuTag = ' <span class="lead-fu is-overdue">overdue</span>';
+    else if (fu === 'due') fuTag = ' <span class="lead-fu is-due">this week</span>';
+    const next =
+        fuDate || r.nextAction || eoi
+            ? `<div class="lead-next${fu === 'overdue' || (eoi && eoi.state === 'soon') ? ' is-overdue' : ''}">
+      ${eoi ? `<p title="${attr(eoi.note)}"><strong>Supplier deadline:</strong> ${esc(fmtLeadDate(eoi.date))}${eoiLeft}${eoi.note ? ' · ' + esc(eoi.note) : ''}</p>` : ''}
+      ${fuDate ? `<p><strong>Follow up:</strong> ${esc(fuDate)}${fuTag}</p>` : ''}
+      ${r.nextAction ? `<p class="lead-next-note"><strong>Next step:</strong> ${esc(r.nextAction)}</p>` : ''}
+    </div>`
+            : '';
+
+    return `
+    <div class="lead-surface">
+      ${next}
+      ${rows ? `<ul class="lead-sf-list">${rows}</ul>` : ''}
+      <div class="lead-sf-bar">
+        <button type="button" class="lead-act lead-sf-deep" data-lead-act="deep" aria-expanded="${!!state.leadDeep}">${state.leadDeep ? 'Hide details ▴' : 'All details ▾'}</button>
+        <span class="lead-more-wrap">
+          <button type="button" class="lead-act lead-act-more" data-lead-act="more" aria-label="Actions" aria-haspopup="true">··· Actions</button>
+          <span class="lead-more-menu" role="menu">
+            <button type="button" role="menuitem" data-lead-act="email">✉ Prepare outreach</button>
+            <button type="button" role="menuitem" data-lead-act="quote">${linkedQ ? '▦ Open ' + esc(linkedQ.number || 'quote') : '＋ Create quote'}</button>
+            <button type="button" role="menuitem" data-lead-act="ics"${leadHasExactDate(r) ? '' : ' disabled title="Needs an exact event date"'}>📅 Add to calendar</button>
+            <button type="button" role="menuitem" data-lead-act="won"${r.stage === 'won' ? ' disabled' : ''}>${r.stage === 'won' ? '🎉 Won' : '✓ Mark as won'}</button>
+            <button type="button" role="menuitem" data-lead-act="delete">Delete lead</button>
+          </span>
+        </span>
+      </div>
+    </div>`;
 }
 
 /* ---- contacts: the main contact plus any number of others ---- */
@@ -2733,6 +2757,7 @@ function leadDetailHtml() {
               ['files', `Files${nFiles ? ` (${nFiles})` : ''}`]
           ];
     const tab = tabs.some(([k]) => k === state.leadTab) ? state.leadTab : tabs[0][0];
+    const deep = isNew || !!state.leadDeep; // "All details" open (a new lead always shows its form)
     const pane = (k, html) =>
         `<section class="lead-pane${tab === k ? ' is-on' : ''}" data-lead-pane="${k}" role="tabpanel">${html}</section>`;
 
@@ -2861,14 +2886,15 @@ function leadDetailHtml() {
       <div class="lead-hero ${leadCatStyle(r)[1]}">
         <span class="lead-hero-ico" aria-hidden="true">${leadCatStyle(r)[0]}</span>
         ${!isNew && !r.imageBroken && leadImageUrl(r) ? `<img class="lead-hero-img" src="${attr(leadImageUrl(r))}" alt="" referrerpolicy="no-referrer" data-lead-img="${attr(state.openLeadId)}">` : ''}
-        ${isNew ? '' : `<span class="lead-prio is-${prio}">${LEAD_PRIO_LABEL[prio]} priority</span>`}
+        ${isNew || !deep ? '' : `<span class="lead-prio is-${prio}">${LEAD_PRIO_LABEL[prio]} priority</span>`}
         <button type="button" class="lead-hero-close" id="lead-close" aria-label="Close">&times;</button>
       </div>
 
       <div class="lead-dhead">
         <div class="lead-dtitle">
           <h2>${isNew ? 'New lead' : esc(r.title || r.contactName || 'Lead')}</h2>
-          <button type="button" class="lead-target${r.target ? ' is-on' : ''}" data-lead-act="target" title="My Targets" aria-pressed="${!!r.target}" aria-label="Add to My Targets">${r.target ? '★' : '☆'}</button>
+          ${deep ? '' : r.target ? '<span class="lead-target is-on" title="My target">★</span>' : ''}
+          ${!deep ? '' : `<button type="button" class="lead-target${r.target ? ' is-on' : ''}" data-lead-act="target" title="My Targets" aria-pressed="${!!r.target}" aria-label="Add to My Targets">${r.target ? '★' : '☆'}</button>`}
         </div>
         ${
             !isNew && (when || where)
@@ -2878,8 +2904,10 @@ function leadDetailHtml() {
                 : ''
         }
         ${
-            !isNew
-                ? `<div class="lead-dtags">
+            !isNew && !deep
+                ? `<div class="lead-dtags">${leadStagePill2(r.stage)}</div>${leadSurfaceHtml(r)}`
+                : !isNew
+                  ? `${leadSurfaceHtml(r)}<div class="lead-dtags">
           ${recurring ? '<span class="ad-pill lead-cat is-recur">Recurring event</span>' : ''}
           ${r.category ? `<span class="ad-pill lead-cat">${esc(r.category)}</span>` : `<span class="ad-pill lead-cat is-type">${esc(LEAD_TYPES[type])}</span>`}
           ${leadStagePill2(r.stage)}
@@ -2889,15 +2917,19 @@ function leadDetailHtml() {
           ${r.imageBroken ? '<span class="lead-flag is-stale" title="Their photo link stopped working - they have probably updated their site. Queued for the research to re-check.">⚠ Photo gone — may be out of date</span>' : ''}
           ${doc && doc.enrichedAt ? `<button type="button" class="lead-research-pill ${(LEAD_CHECK[doc.contactCheck] || LEAD_CHECK.partial)[0]}" data-lead-tab="notes" title="Researched ${attr(fmtLeadDate(String(doc.enrichedAt).slice(0, 10)))} — open notes &amp; sources">🔎 ${esc((LEAD_CHECK[doc.contactCheck] || LEAD_CHECK.partial)[1])}</button>` : ''}
         </div>`
-                : `<div class="lead-drate"><span>Fit</span>${leadFitRater(r.rating, true, '')}</div>`
+                  : `<div class="lead-drate"><span>Fit</span>${leadFitRater(r.rating, true, '')}</div>`
         }
       </div>
 
-      <nav class="ad-linetabs" role="tablist" aria-label="Lead sections">
+      ${
+          deep
+              ? `<nav class="ad-linetabs" role="tablist" aria-label="Lead sections">
         ${tabs.map(([k, label]) => `<button type="button" role="tab" class="ad-linetab${tab === k ? ' is-on' : ''}" data-lead-tab="${k}" aria-selected="${tab === k}">${label}</button>`).join('')}
-      </nav>
+      </nav>`
+              : ''
+      }
 
-      <div class="lead-panes">
+      <div class="lead-panes"${deep ? '' : ' hidden'}>
         ${isNew ? '' : pane('overview', leadOverviewHtml(r, doc))}
         ${pane('details', details)}
         ${pane('contacts', contacts)}
@@ -2906,7 +2938,7 @@ function leadDetailHtml() {
         ${isNew ? '' : pane('files', leadFilesHtml(r))}
       </div>
 
-      <footer class="inv-detail-foot">
+      <footer class="inv-detail-foot"${isNew ? '' : ' hidden'}>
         <span class="ad-quote-msg" id="lead-msg"></span>
         <button type="button" class="ad-btn ad-btn-primary" id="lead-save">${isNew ? 'Add lead' : 'Save changes'}</button>
       </footer>
@@ -2946,8 +2978,14 @@ function wireLeadDetail() {
         if (t) t.textContent = 'Contacts' + (n ? ` (${n})` : '');
     };
 
+    // Save changes shows once something is edited
+    const showSave = () => {
+        const f = panel.querySelector('.inv-detail-foot');
+        if (f) f.hidden = false;
+    };
     panel.addEventListener('input', (e) => {
         const t = e.target;
+        if (t.dataset.lf || t.dataset.lcI != null) showSave();
         if (t.dataset.lcI != null) {
             const c = leadDraft.contacts[Number(t.dataset.lcI)];
             if (c) c[t.dataset.lcF] = t.value;
@@ -2960,6 +2998,7 @@ function wireLeadDetail() {
     });
     panel.addEventListener('change', (e) => {
         const t = e.target;
+        if (t.dataset.lf) showSave();
         if (t.id === 'lead-file-input') {
             uploadLeadFiles(t.files);
             t.value = '';
@@ -3018,10 +3057,14 @@ function wireLeadDetail() {
             saveLead(act);
         } else if (what === 'more') {
             if (menu) menu.classList.toggle('is-open');
+        } else if (what === 'deep') {
+            state.leadDeep = !state.leadDeep; // All details / Hide details
+            render();
         } else if (what === 'delete') deleteLead(act);
         else if (what === 'target') toggleLeadTarget();
         else if (what === 'rmfile') deleteLeadFile(act.getAttribute('data-path'));
         else if (what === 'addcontact' || what === 'rmcontact') {
+            showSave();
             leadDraft.contacts = Array.isArray(leadDraft.contacts) ? leadDraft.contacts : [];
             if (what === 'addcontact') leadDraft.contacts.push({ name: '', role: '', phone: '', email: '' });
             else leadDraft.contacts.splice(Number(act.getAttribute('data-i')), 1);

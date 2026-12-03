@@ -3689,3 +3689,48 @@ body.ad-rate-app .rt-wrap {
 .lead-chip-cal {
     white-space: nowrap;
 }
+
+/* ===== Lead details, simple (3 Dec 2026): what matters on top, the rest behind All details ===== */
+.lead-surface {
+    display: grid;
+    gap: 10px;
+    margin: 10px 0 6px;
+}
+.lead-sf-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 7px;
+    font-size: 0.92rem;
+}
+.lead-sf-list li {
+    display: flex;
+    gap: 10px;
+    align-items: baseline;
+    overflow-wrap: anywhere;
+}
+.lead-sf-ico {
+    flex: none;
+    width: 20px;
+    text-align: center;
+}
+.lead-sf-bar {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+.lead-sf-bar .lead-act {
+    flex: 1;
+}
+.lead-sf-bar .lead-more-wrap {
+    flex: 1;
+    display: flex;
+}
+.lead-sf-bar .lead-act-more {
+    width: 100%;
+}
+.lead-sf-bar .lead-more-menu button[disabled] {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
