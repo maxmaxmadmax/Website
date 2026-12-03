@@ -1523,7 +1523,7 @@ function leadChipBarHtml() {
             ? `<button type="button" class="lead-chip is-active lead-chip-cal" data-lead-clear="1" title="Clear the calendar pick">📅 ${esc(leadCalPicked())} &times;</button>`
             : '';
     return `
-          ${chip('followups', 'Follow-ups', c.overdue ? `${c.overdue} overdue` : '')}${chip('targets', '☆ My Targets')}${chip('all', 'All Leads')}
+          ${chip('all', 'All Leads')}${chip('followups', 'Follow-ups', c.overdue ? `${c.overdue} overdue` : '')}${chip('targets', '☆ My Targets')}
           ${moreOn ? chip(moreOn[0], moreOn[1]) : ''}
           <details class="lead-moreviews">
             <summary>More views ▾</summary>
