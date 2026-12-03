@@ -15,7 +15,7 @@
    MOUNT       the floating launcher and the chat panel
    ========================================================================== */
 
-import { firebaseConfig, functionsRegion, isFirebaseConfigured } from './firebase-config.js?v=912';
+import { firebaseConfig, functionsRegion, isFirebaseConfigured } from './firebase-config.js?v=913';
 
 const SDK = 'https://www.gstatic.com/firebasejs/10.14.1';
 const esc = window.SG.esc;

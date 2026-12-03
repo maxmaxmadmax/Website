@@ -2108,7 +2108,6 @@ function openLead(id, tab) {
     leadDraft = leadFromDoc(doc);
     state.openLeadId = id;
     state.leadTab = tab || 'overview';
-    state.leadDeep = false; // each lead opens simple
     return true;
 }
 
@@ -2482,7 +2481,7 @@ function leadOverviewHtml(r, doc) {
 /*  THE LEAD, SIMPLE (Max's keep / go deep, 3 Dec 2026): on top only what
     matters - the next step, km, organiser and the contact (only what we
     have - nothing says "not provided") - and one ··· menu for the actions.
-    Everything else is behind "All details".                              */
+    The tabs with everything else follow straight under it.               */
 function leadSurfaceHtml(r, doc) {
     const linkedQ = r.linkedQuoteId ? (state.quoteDocs || []).find((x) => x.id === r.linkedQuoteId) : null;
     const links = leadLinks(r);
@@ -2538,7 +2537,6 @@ function leadSurfaceHtml(r, doc) {
       ${next}
       ${rows ? `<ul class="lead-sf-list">${rows}</ul>` : ''}
       <div class="lead-sf-bar">
-        <button type="button" class="lead-act lead-sf-deep" data-lead-act="deep" aria-expanded="${!!state.leadDeep}">${state.leadDeep ? 'Hide details ▴' : 'All details ▾'}</button>
         <span class="lead-more-wrap">
           <button type="button" class="lead-act lead-act-more" data-lead-act="more" aria-label="Actions" aria-haspopup="true">··· Actions</button>
           <span class="lead-more-menu" role="menu">
@@ -2768,7 +2766,6 @@ function leadDetailHtml() {
               ['files', `Files${nFiles ? ` (${nFiles})` : ''}`]
           ];
     const tab = tabs.some(([k]) => k === state.leadTab) ? state.leadTab : tabs[0][0];
-    const deep = isNew || !!state.leadDeep; // "All details" open (a new lead always shows its form)
     const pane = (k, html) =>
         `<section class="lead-pane${tab === k ? ' is-on' : ''}" data-lead-pane="${k}" role="tabpanel">${html}</section>`;
 
@@ -2898,14 +2895,14 @@ function leadDetailHtml() {
       <div class="lead-hero ${leadCatStyle(r)[1]}">
         <span class="lead-hero-ico" aria-hidden="true">${leadCatStyle(r)[0]}</span>
         ${!isNew && !r.imageBroken && leadImageUrl(r) ? `<img class="lead-hero-img" src="${attr(leadImageUrl(r))}" alt="" referrerpolicy="no-referrer" data-lead-img="${attr(state.openLeadId)}">` : ''}
-        ${isNew || !deep ? '' : `<span class="lead-prio is-${prio}">${LEAD_PRIO_LABEL[prio]} priority</span>`}
+        ${isNew ? '' : `<span class="lead-prio is-${prio}">${LEAD_PRIO_LABEL[prio]} priority</span>`}
         <button type="button" class="lead-hero-close" id="lead-close" aria-label="Close">&times;</button>
       </div>
 
       <div class="lead-dhead">
         <div class="lead-dtitle">
           <h2>${isNew ? 'New lead' : esc(r.title || r.contactName || 'Lead')}</h2>
-          ${!deep ? '' : `<button type="button" class="lead-target${r.target ? ' is-on' : ''}" data-lead-act="target" title="My Targets" aria-pressed="${!!r.target}" aria-label="Add to My Targets">${r.target ? '★' : '☆'}</button>`}
+          <button type="button" class="lead-target${r.target ? ' is-on' : ''}" data-lead-act="target" title="My Targets" aria-pressed="${!!r.target}" aria-label="Add to My Targets">${r.target ? '★' : '☆'}</button>
         </div>
         ${
             !isNew && (when || where)
@@ -2915,34 +2912,28 @@ function leadDetailHtml() {
                 : ''
         }
         ${
-            !isNew && !deep
-                ? `<p class="lead-dline">${esc(LEAD_STAGES[r.stage || 'new'] || 'New')}</p>${leadSurfaceHtml(r, doc)}`
-                : !isNew
-                  ? `<p class="lead-dline">${[
-                        r.category || LEAD_TYPES[type],
-                        LEAD_STAGES[r.stage || 'new'] || 'New',
-                        (doc || r).verdict
-                            ? { chase: 'Chase', save: 'Saved for later', ...LEAD_VERDICT }[(doc || r).verdict] || (doc || r).verdict
-                            : '',
-                        r.grokRating ? r.grokRating + (r.winPct ? ' ' + r.winPct + '% win' : '') : '',
-                        recurring ? 'Recurring' : ''
-                    ]
-                        .filter(Boolean)
-                        .map(esc)
-                        .join(' · ')}</p>${leadSurfaceHtml(r, doc)}`
-                  : `<div class="lead-drate"><span>Fit</span>${leadFitRater(r.rating, true, '')}</div>`
+            !isNew
+                ? `<p class="lead-dline">${[
+                      r.category || LEAD_TYPES[type],
+                      LEAD_STAGES[r.stage || 'new'] || 'New',
+                      (doc || r).verdict
+                          ? { chase: 'Chase', save: 'Saved for later', ...LEAD_VERDICT }[(doc || r).verdict] || (doc || r).verdict
+                          : '',
+                      r.grokRating ? r.grokRating + (r.winPct ? ' ' + r.winPct + '% win' : '') : '',
+                      recurring ? 'Recurring' : ''
+                  ]
+                      .filter(Boolean)
+                      .map(esc)
+                      .join(' · ')}</p>${leadSurfaceHtml(r, doc)}`
+                : `<div class="lead-drate"><span>Fit</span>${leadFitRater(r.rating, true, '')}</div>`
         }
       </div>
 
-      ${
-          deep
-              ? `<nav class="ad-linetabs" role="tablist" aria-label="Lead sections">
+      <nav class="ad-linetabs" role="tablist" aria-label="Lead sections">
         ${tabs.map(([k, label]) => `<button type="button" role="tab" class="ad-linetab${tab === k ? ' is-on' : ''}" data-lead-tab="${k}" aria-selected="${tab === k}">${label}</button>`).join('')}
-      </nav>`
-              : ''
-      }
+      </nav>
 
-      <div class="lead-panes"${deep ? '' : ' hidden'}>
+      <div class="lead-panes">
         ${isNew ? '' : pane('overview', leadOverviewHtml(r, doc))}
         ${pane('details', details)}
         ${pane('contacts', contacts)}
@@ -3070,9 +3061,6 @@ function wireLeadDetail() {
             saveLead(act);
         } else if (what === 'more') {
             if (menu) menu.classList.toggle('is-open');
-        } else if (what === 'deep') {
-            state.leadDeep = !state.leadDeep; // All details / Hide details
-            render();
         } else if (what === 'delete') deleteLead(act);
         else if (what === 'target') toggleLeadTarget();
         else if (what === 'rmfile') deleteLeadFile(act.getAttribute('data-path'));
