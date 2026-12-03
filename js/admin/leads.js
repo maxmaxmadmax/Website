@@ -1535,13 +1535,12 @@ function leadWhy(r) {
         const cut = t.split(/(?<=[.!?])\s/)[0].replace(/\.$/, '');
         return cut.length > 60 ? cut.slice(0, 57).replace(/\s+\S*$/, '') + '…' : cut;
     };
-    // Max's reason when he sorted it ("Chasing — Past client - Mackay Turf Club", "Max adds: Good potential. ABMC job")
+    // the reason given when the lead was sorted ("Chasing — Past client - Mackay Turf Club")
     const mine = (r.history || [])
         .map((h) => String((h && h.text) || ''))
         .reverse()
         .map((t) => {
-            const a = t.match(/Max adds:\s*(.+)$/i);
-            if (a) return a[1];
+            // only the reason given when it was sorted - "Max adds" notes are to-dos, not reasons
             const b = t.match(/Lead sorting[^:]*:\s*Chasing\s*[—-]\s*(.+)$/i);
             return b ? b[1] : '';
         })
