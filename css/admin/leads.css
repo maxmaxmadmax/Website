@@ -3906,3 +3906,10 @@ button.lead-flag-tag {
 button.lead-flag-tag:hover {
     filter: brightness(0.95);
 }
+
+/* Overview: Edit -> the Details tab */
+.lead-ov-edit {
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: 6px;
+}

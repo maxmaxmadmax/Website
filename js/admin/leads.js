@@ -2567,6 +2567,7 @@ function leadOverviewHtml(r, doc) {
         .join('');
 
     return `
+    <div class="lead-ov-edit"><button type="button" class="lead-act" data-lead-tab="details">✎ Edit</button></div>
     ${rows ? `<dl class="lead-ov-list">${rows}</dl>` : '<p class="lead-ov-empty">Nothing known about this event yet — add it under Details.</p>'}
     ${leadTipsHtml(doc || r)}
     ${leadFreshHtml(doc || r)}`;
@@ -2903,6 +2904,8 @@ function leadDetailHtml() {
           <input class="ad-input" data-lf="title" value="${attr(r.title)}" placeholder="e.g. Airlie Beach Festival 2027, or The Reef Hotel"></label>
         <label class="ad-field inv-span2"><span>Event name</span>
           <input class="ad-input" data-lf="eventName" value="${attr(r.eventName)}" placeholder="What's on"></label>
+        <label class="ad-field inv-span2"><span>What it is</span>
+          <textarea class="ad-input" data-lf="summary" rows="3" placeholder="One or two plain sentences: what the event is">${esc(r.summary || '')}</textarea></label>
         <label class="ad-field"><span>Date</span>
           <input class="ad-input" type="date" data-lf="eventDate" value="${attr(r.eventDate)}"></label>
         <label class="ad-field"><span>Date as listed</span>
@@ -2958,6 +2961,8 @@ function leadDetailHtml() {
           <input class="ad-input" data-lf="recurrence" value="${attr(r.recurrence)}" placeholder="e.g. 2nd Saturday of October, every year"></label>
         <label class="ad-field inv-span2"><span>Last year's edition</span>
           <input class="ad-input" data-lf="lastEdition" value="${attr(r.lastEdition)}" placeholder="e.g. Sat 11 Oct 2025 · ~2,800 people · lineup: …"></label>
+        <label class="ad-field inv-span2"><span>Past acts</span>
+          <input class="ad-input" data-lf="liveMusic" value="${attr(r.liveMusic || '')}" placeholder="Bands / DJs who played before"></label>
         <label class="ad-field"><span>Venue setup</span>
           <input class="ad-input" data-lf="venueSetup" value="${attr(r.venueSetup)}" placeholder="e.g. Outdoor showground, marquee"></label>
         <label class="ad-field"><span>Power</span>
@@ -3266,6 +3271,8 @@ function leadClean(r) {
         eoiNote: s(r.eoiNote, 300),
         recurrence: s(r.recurrence, 160),
         lastEdition: s(r.lastEdition, 400),
+        summary: s(r.summary, 1000),
+        liveMusic: s(r.liveMusic, 600),
         venueSetup: s(r.venueSetup, 200),
         power: ['mains', 'generator', 'unknown'].includes(r.power) ? r.power : '',
         km: String(r.km == null ? '' : r.km).trim() === '' ? '' : Math.max(0, Math.round(Number(r.km) || 0)),
