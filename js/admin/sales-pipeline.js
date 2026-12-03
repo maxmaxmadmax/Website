@@ -8,8 +8,8 @@
    the quotes and the helpers (esc, attr, money) and wires the clicks.
    ========================================================================== */
 
-import { owesMoney } from './messages.js?v=896'; // who still owes money
-import { isBooked, pickLineProgress } from './stock.js?v=896';
+import { owesMoney } from './messages.js?v=897'; // who still owes money
+import { isBooked, pickLineProgress } from './stock.js?v=897';
 
 /* which of the 4 steps a job has reached, and how it shows in the list */
 const STAGES = {
@@ -434,10 +434,16 @@ function jobRow(q, h, steps, rowCls) {
     const payBtns =
         (['approved', 'sent'].includes(q.status) && !q.isTemplate ? btn('accept', 'Accept quote &rarr; make invoice') : '') +
         (isOpen && !q.isTemplate ? btn('recordpay', 'Record a payment&hellip;') : '') +
-        (!isBooked(q) && isOpen && !q.isTemplate ? btn('confirmjob', 'Confirm job &ndash; pay later') : '') +
+        // an accepted quote is already locked in, so "Confirm job" is only for quotes not yet accepted
+        (!isBooked(q) && ['approved', 'sent'].includes(q.status) && !q.isTemplate
+            ? btn('confirmjob', 'Confirm job &ndash; pay later')
+            : '') +
         (late ? btn('latefee', `Add 2% late fee ($${(late / 100).toFixed(2)})`) : '') +
         (q.jobConfirmedAt && q.status !== 'paid' && !q.paymentStatus ? btn('unconfirmjob', 'Undo job confirmation') : '') +
-        ((q.paymentStatus || q.status === 'paid') && q.paymentMethod !== 'card' && !(q.stripeSessions && q.stripeSessions.length)
+        // undo only when money was actually recorded ('bank' just means a transfer is expected)
+        ((['deposit', 'paid'].includes(q.paymentStatus) || q.status === 'paid') &&
+        q.paymentMethod !== 'card' &&
+        !(q.stripeSessions && q.stripeSessions.length)
             ? btn('undopay', 'Undo deposit / payment')
             : '') +
         ((q.lateFees || []).length ? btn('unlatefee', 'Remove last late fee') : '');
