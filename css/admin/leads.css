@@ -3515,28 +3515,6 @@ body.ad-rate-app .rt-wrap {
     align-items: center;
     gap: 12px;
 }
-.lead-viewsw {
-    display: inline-flex;
-    margin-left: auto;
-    border: 1px solid var(--ad-line);
-    border-radius: 10px;
-    overflow: hidden;
-    background: var(--ad-white);
-}
-.lead-viewsw button {
-    border: 0;
-    background: none;
-    padding: 8px 14px;
-    font: inherit;
-    font-size: 0.85rem;
-    font-weight: 600;
-    cursor: pointer;
-    color: var(--ad-ink, #111);
-}
-.lead-viewsw button.is-on {
-    background: var(--ad-orange);
-    color: var(--ad-white);
-}
 .lead-chips {
     align-items: center;
 }
@@ -3704,13 +3682,4 @@ body.ad-rate-app .rt-wrap {
 }
 .lead-chip-cal {
     white-space: nowrap;
-}
-@media (max-width: 760px) {
-    .lead-top {
-        flex-wrap: wrap;
-    }
-    .lead-viewsw {
-        order: 3;
-        margin-left: 0;
-    }
 }

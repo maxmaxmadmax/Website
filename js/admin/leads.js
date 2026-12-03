@@ -671,17 +671,10 @@ function renderLeadListParts(keepPage) {
         if (wrap) wrap.scrollTop = 0;
     }
     const cal = document.getElementById('lead-cal');
-    if (cal && state.leadView === 'calendar') cal.innerHTML = leadCalendarHtml();
+    if (cal) cal.innerHTML = leadCalendarHtml();
     const chips = document.getElementById('lead-chips');
     if (chips) chips.innerHTML = leadChipBarHtml();
     renderLeadRows();
-}
-
-/*  Calendar view -> the list (after picking a month or week there). */
-function leadShowList() {
-    state.leadView = 'list';
-    state.leadPage = 1;
-    render();
 }
 
 function wireLeadCalendar() {
@@ -700,8 +693,7 @@ function wireLeadCalendar() {
             const key = wk.getAttribute('data-lead-week');
             state.leadWeek = state.leadWeek === key ? '' : key;
             state.leadMonth = '';
-            if (state.leadWeek) leadShowList();
-            else renderLeadListParts();
+            renderLeadListParts();
             return;
         }
         const m = e.target.closest('[data-lead-month]');
@@ -709,8 +701,7 @@ function wireLeadCalendar() {
             const key = m.getAttribute('data-lead-month');
             state.leadMonth = state.leadMonth === key ? '' : key;
             state.leadWeek = '';
-            if (state.leadMonth) leadShowList();
-            else renderLeadListParts();
+            renderLeadListParts();
             return;
         }
         const a = e.target.closest('[data-lead-cal]');
@@ -1374,8 +1365,8 @@ async function linkQuoteToLead(leadId, quoteId, number) {
 
 /*  GIG OPPORTUNITIES, SIMPLE (Max, 3 Dec 2026): the lead list comes first.
     Three views stay in sight (Follow-ups, My Targets, All Leads); the rest
-    sit under "More views", the filters under "Filters", and the calendar
-    is its own view (List | Calendar).                                    */
+    sit under "More views" and the filters under "Filters". The calendar
+    stays on top, as before (Max wanted it back, 3 Dec 2026).            */
 const LEAD_MAIN_CHIPS = ['followups', 'targets', 'all'];
 const LEAD_MORE_CHIPS = [
     ['hot', 'Hot'],
@@ -1434,18 +1425,13 @@ function leadMainHtml() {
     const opt = (cur, v, l) => `<option value="${attr(v)}"${cur === v ? ' selected' : ''}>${esc(l)}</option>`;
     const rg = state.leadRange || 'all';
     const so = state.leadSort || 'date';
-    const cal = state.leadView === 'calendar';
     const nf = leadFiltersOn();
 
     return `
-      <div class="inv-main lead-page${cal ? ' is-calview' : ''}">
+      <div class="inv-main lead-page">
         <div class="lead-top">
           <div>
             <h1>Gig Opportunities</h1>
-          </div>
-          <div class="lead-viewsw" role="tablist" aria-label="View">
-            <button type="button" role="tab" data-lead-view="list" aria-selected="${!cal}" class="${cal ? '' : 'is-on'}">☰ List</button>
-            <button type="button" role="tab" data-lead-view="calendar" aria-selected="${cal}" class="${cal ? 'is-on' : ''}">📅 Calendar</button>
           </div>
           <div class="lead-add">
             <button type="button" class="lead-cta" id="lead-add-btn" aria-haspopup="true" aria-expanded="false">＋ Add Lead <span class="lead-cta-caret" aria-hidden="true">▾</span></button>
@@ -1457,7 +1443,7 @@ function leadMainHtml() {
           </div>
         </div>
 
-        <div id="lead-cal"${cal ? '' : ' hidden'}>${cal ? leadCalendarHtml() : ''}</div>
+        <div id="lead-cal">${leadCalendarHtml()}</div>
 
         <div class="lead-chipbar">
           <div class="lead-chips" id="lead-chips">${leadChipBarHtml()}</div>
@@ -2262,13 +2248,6 @@ function wireLeadList() {
     const page = document.querySelector('.lead-page');
     if (page)
         page.addEventListener('click', (e) => {
-            // List | Calendar
-            const v = e.target.closest('[data-lead-view]');
-            if (v) {
-                state.leadView = v.getAttribute('data-lead-view');
-                render();
-                return;
-            }
             // Filters ▾ - open / close the tucked-away filters
             if (e.target.closest('#lead-filter-btn')) {
                 state.leadFiltersOpen = !state.leadFiltersOpen;
