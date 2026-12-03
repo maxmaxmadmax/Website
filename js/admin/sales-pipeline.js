@@ -8,8 +8,8 @@
    the quotes and the helpers (esc, attr, money) and wires the clicks.
    ========================================================================== */
 
-import { owesMoney } from './messages.js?v=919'; // who still owes money
-import { isBooked, pickLineProgress } from './stock.js?v=919';
+import { owesMoney } from './messages.js?v=920'; // who still owes money
+import { isBooked, pickLineProgress } from './stock.js?v=920';
 
 /* which of the 4 steps a job has reached, and how it shows in the list */
 const STAGES = {
@@ -150,6 +150,11 @@ const svg = (k) => '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICON[k] + '<
 function eventSortKey(q) {
     const iso = q.hire && q.hire.startDate;
     if (/^\d{4}-\d{2}-\d{2}$/.test(String(iso || ''))) return Date.parse(iso + 'T00:00:00');
+    // a date typed as words ("Tue 22 June 2027", "11 Sep 2027") counts too
+    const m = String((q.customer && q.customer.eventDate) || '').match(
+        /\b(\d{1,2})(?:st|nd|rd|th)?\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?,?\s+(20\d\d)\b/i
+    );
+    if (m) return new Date(+m[3], 'janfebmaraprmayjunjulaugsepoctnovdec'.indexOf(m[2].toLowerCase()) / 3, +m[1]).getTime();
     return 0;
 }
 /* OVERDUE: the event has passed and it is still not paid in full */
