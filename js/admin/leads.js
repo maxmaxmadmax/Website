@@ -2700,24 +2700,17 @@ function leadOtherContactsHtml(r) {
 /* ---- history: the timeline ---- */
 function leadHistoryHtml(r) {
     const items = leadTimeline(r);
-    const past =
-        r.lastEdition || r.recurrence
-            ? `<div class="lead-lastyr">${r.lastEdition ? `<p><strong>Last edition:</strong> ${esc(r.lastEdition)}</p>` : ''}${r.recurrence ? `<p><strong>Runs:</strong> ${esc(r.recurrence)}</p>` : ''}</div>`
-            : '';
-    if (!items.length) return past + '<p class="lead-ov-empty">Nothing recorded yet.</p>';
-    return (
-        past +
-        `<ol class="lead-tl">${items
-            .map((h) => {
-                const d = new Date(h.at);
-                const when =
-                    d.toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' }) +
-                    ' · ' +
-                    d.toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit' });
-                return `<li><span class="lead-tl-dot" aria-hidden="true"></span><div><strong>${esc(h.text)}</strong><em>${esc(when)}</em></div></li>`;
-            })
-            .join('')}</ol>`
-    );
+    if (!items.length) return '<p class="lead-ov-empty">Nothing recorded yet.</p>';
+    return `<ol class="lead-tl">${items
+        .map((h) => {
+            const d = new Date(h.at);
+            const when =
+                d.toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' }) +
+                ' · ' +
+                d.toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit' });
+            return `<li><span class="lead-tl-dot" aria-hidden="true"></span><div><strong>${esc(h.text)}</strong><em>${esc(when)}</em></div></li>`;
+        })
+        .join('')}</ol>`;
 }
 
 /* ---- files: briefs, maps, stage plots - private to the admin ---- */
@@ -2755,6 +2748,39 @@ function leadFilesHtml(r) {
                     .join('')}</ul>`
               : '<p class="lead-ov-empty">No files yet.</p>'
       }`;
+}
+
+/*  UPLOAD A PHOTO: shrunk to 1200px, stored with the lead's files, and
+    saved as its photo straight away (no Save changes needed).            */
+async function uploadLeadPhoto(file) {
+    const id = state.openLeadId;
+    const msg = document.getElementById('lead-photo-msg');
+    if (!file) return;
+    if (!id || id === '__new__') {
+        setMsg(msg, 'Save the lead first, then add a photo.', 'is-bad');
+        return;
+    }
+    if (!/^image\//.test(file.type)) {
+        setMsg(msg, 'That is not a photo.', 'is-bad');
+        return;
+    }
+    setMsg(msg, 'Uploading…', '');
+    try {
+        const blob = typeof shrinkPhoto === 'function' ? await shrinkPhoto(file, 1200) : file;
+        const { ref, uploadBytes, getDownloadURL } = fb.st;
+        const path = `lead-files/${id}/photo-${Date.now()}.${/webp/.test(blob.type || '') ? 'webp' : 'jpg'}`;
+        await uploadBytes(ref(fb.storage, path), blob, { contentType: blob.type || file.type || 'image/jpeg' });
+        const url = await getDownloadURL(ref(fb.storage, path));
+        const { doc, setDoc } = fb.f;
+        await setDoc(doc(fb.db, 'leads', id), { imageUrl: url, imageBroken: false, updatedAt: Date.now() }, { merge: true });
+        const cur = (state.leads || []).find((x) => x.id === id);
+        if (cur) Object.assign(cur, { imageUrl: url, imageBroken: false });
+        leadDraft.imageUrl = url;
+        await leadLog(id, 'Photo uploaded');
+        render();
+    } catch (err) {
+        setMsg(msg, (err && err.message) || 'Could not upload.', 'is-bad');
+    }
 }
 
 async function uploadLeadFiles(fileList) {
@@ -2902,8 +2928,6 @@ function leadDetailHtml() {
           <select class="ad-select" data-lf="stage">${LEAD_STAGE_ORDER.map(stageOpt).join('')}</select></label>
         <label class="ad-field inv-span2"><span>Lead name / headline</span>
           <input class="ad-input" data-lf="title" value="${attr(r.title)}" placeholder="e.g. Airlie Beach Festival 2027, or The Reef Hotel"></label>
-        <label class="ad-field inv-span2"><span>Event name</span>
-          <input class="ad-input" data-lf="eventName" value="${attr(r.eventName)}" placeholder="What's on"></label>
         <label class="ad-field inv-span2"><span>What it is</span>
           <textarea class="ad-input" data-lf="summary" rows="3" placeholder="One or two plain sentences: what the event is">${esc(r.summary || '')}</textarea></label>
         <label class="ad-field"><span>Date</span>
@@ -2947,8 +2971,6 @@ function leadDetailHtml() {
           </select></label>
         <label class="ad-field"><span>Win chance %</span>
           <input class="ad-input" type="number" min="0" max="100" data-lf="winPct" value="${attr(r.winPct)}"></label>
-        <label class="ad-field"><span>Haul from Bowen</span>
-          <input class="ad-input" data-lf="haul" value="${attr(r.haul)}" placeholder="e.g. ~4 hr / 340 km"></label>
         <label class="ad-field"><span>Km from Bowen</span>
           <input class="ad-input" type="number" min="0" step="1" data-lf="km" value="${attr(r.km)}" placeholder="${attr(leadKm(r) == null ? 'e.g. 340' : 'auto: ' + leadKm(r))}"></label>
         <label class="ad-field inv-span2"><span>Current / previous supplier</span>
@@ -2976,7 +2998,15 @@ function leadDetailHtml() {
               .join('')}</select></label>
         <label class="ad-field inv-span2"><span>Ticket / listing link</span>
           <input class="ad-input" data-lf="ticketUrl" value="${attr(r.ticketUrl)}" placeholder="Eventbrite / Humanitix / etc."></label>
-        <label class="ad-field inv-span2"><span>Photo link</span>
+        <div class="ad-field inv-span2 lead-photo-up">
+          <span>Photo</span>
+          <div class="lead-photo-row">
+            ${/^https?:\/\//i.test(r.imageUrl || '') ? `<img src="${attr(r.imageUrl)}" alt="" class="lead-photo-thumb">` : ''}
+            <label class="lead-act lead-photo-btn">📷 Upload photo<input type="file" id="lead-photo-input" accept="image/*" hidden></label>
+            <span class="lead-photo-msg" id="lead-photo-msg" role="status"></span>
+          </div>
+        </div>
+        <label class="ad-field inv-span2"><span>…or photo link</span>
           <input class="ad-input" data-lf="imageUrl" value="${attr(r.imageUrl)}" placeholder="https://…  (on their site: right-click the photo → Copy image address)"></label>
         ${/fbcdn|cdninstagram|scontent\./i.test(r.imageUrl || '') ? '<p class="lead-quote-note inv-span2">Facebook / Instagram photo links expire within days on their own — use a photo from their website if you can.</p>' : ''}
       </div>
@@ -3132,6 +3162,11 @@ function wireLeadDetail() {
     panel.addEventListener('change', (e) => {
         const t = e.target;
         if (t.dataset.lf) showSave();
+        if (t.id === 'lead-photo-input') {
+            uploadLeadPhoto(t.files && t.files[0]);
+            t.value = '';
+            return;
+        }
         if (t.id === 'lead-file-input') {
             uploadLeadFiles(t.files);
             t.value = '';

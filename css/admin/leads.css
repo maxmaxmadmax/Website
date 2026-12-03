@@ -3913,3 +3913,24 @@ button.lead-flag-tag:hover {
     justify-content: flex-end;
     margin-bottom: 6px;
 }
+
+/* Details: upload a photo */
+.lead-photo-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+.lead-photo-thumb {
+    width: 64px;
+    height: 48px;
+    object-fit: cover;
+    border-radius: 8px;
+    border: 1px solid var(--ad-line);
+}
+.lead-photo-btn {
+    cursor: pointer;
+}
+.lead-photo-msg {
+    font-size: 0.8rem;
+}
