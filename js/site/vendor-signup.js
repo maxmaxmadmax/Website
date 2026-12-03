@@ -32,11 +32,11 @@
      17. Helpers
    -------------------------------------------------------------------------- */
 
-import { firebaseConfig, functionsRegion, eventId as defaultEventId, isFirebaseConfigured } from './firebase-config.js?v=905';
+import { firebaseConfig, functionsRegion, eventId as defaultEventId, isFirebaseConfigured } from './firebase-config.js?v=906';
 
-import { VendorMap, previewLayout, previewCategories } from './vendor-map.js?v=905';
-import { termBodyHtml } from './terms-data.js?v=905';
-import { VENDOR_TERMS, VENDOR_TERMS_INTRO, VENDOR_TERMS_OUTRO, VENDOR_TERMS_VERSION } from './vendor-terms-data.js?v=905';
+import { VendorMap, previewLayout, previewCategories } from './vendor-map.js?v=906';
+import { termBodyHtml } from './terms-data.js?v=906';
+import { VENDOR_TERMS, VENDOR_TERMS_INTRO, VENDOR_TERMS_OUTRO, VENDOR_TERMS_VERSION } from './vendor-terms-data.js?v=906';
 
 /* ---------------------------------------------------------------- 1. Settings */
 

@@ -479,6 +479,31 @@ function leadWhen(r) {
     return r.eventDate ? fmtLeadDate(r.eventDate) : r.dateText || '';
 }
 
+/*  The list's short date: "13 Feb 2027", "~Feb 2027", "2027" or "TBC" -
+    the full date note stays in the lead's details (Max, 3 Dec 2026).   */
+function leadShortWhen(r) {
+    if (leadHasExactDate(r)) return fmtLeadDate(r.eventDate.slice(0, 10));
+    const k = leadMonthKey(r);
+    if (k) {
+        const [y, m] = k.split('-').map(Number);
+        return '~' + new Date(y, m - 1, 1).toLocaleDateString('en-AU', { month: 'short', year: 'numeric' });
+    }
+    const y = String(r.dateText || '').match(/\b(20\d\d)\b/);
+    return y ? y[1] : r.dateText ? 'TBC' : '';
+}
+
+/*  The list's place: the town and how far - "Bowen · local", "Mackay · 189 km". */
+function leadShortWhere(r) {
+    const town =
+        String(r.town || '').trim() ||
+        String(r.venue || '')
+            .split(',')[0]
+            .trim();
+    const km = leadKm(r);
+    const far = km == null ? '' : km === 0 ? 'local' : km.toLocaleString('en-AU') + ' km';
+    return [town, far].filter(Boolean).join(' · ');
+}
+
 function grokPill(g) {
     return GROK_PILL[g] ? `<span class="ad-pill ${GROK_PILL[g]}">${esc(g)}</span>` : '';
 }
@@ -537,17 +562,13 @@ function leadCalendarHtml() {
     // leads matching every other filter: by month, and (exact dates) by week
     const byMonth = {};
     const byWeek = {};
-    let undated = 0;
     const wonWeek = {}; // won jobs per week - a gold trophy sits above that week's dots
     // every lead per month / week - the SAME rule the list uses when you pick it (19 vs 21 fix, 3 Dec 2026)
     const monthLeads = {};
     const weekLeads = {};
     leadFiltered(true).forEach((r) => {
         const k = leadMonthKey(r);
-        if (!k) {
-            undated++;
-            return;
-        }
+        if (!k) return;
         const wk = leadWeekKey(r);
         monthLeads[k] = (monthLeads[k] || 0) + 1;
         if (wk) weekLeads[wk] = (weekLeads[wk] || 0) + 1;
@@ -582,7 +603,6 @@ function leadCalendarHtml() {
 
     const rank = { won: -1, high: 0, medium: 1, low: 2 };
     const tally = { won: 0, high: 0, medium: 0, low: 0 };
-    let dated = 0;
     let cells = '';
 
     monthKeys.forEach((key) => {
@@ -603,7 +623,6 @@ function leadCalendarHtml() {
         const slots = weeksByMonth[key]
             .map((w) => {
                 const list = (byWeek[w.key] || []).slice().sort((a, b) => rank[a] - rank[b]);
-                dated += list.length;
                 const fy = leadFyWeek(w.monday);
                 const range = weekRangeLabel(w.monday);
                 const on = state.leadWeek === w.key;
@@ -655,7 +674,6 @@ function leadCalendarHtml() {
       <span><i class="lead-dot is-high"></i> Chase (${tally.high})</span>
       <span><i class="lead-dot is-medium"></i> Maybe (${tally.medium})</span>
       <span><i class="lead-dot is-low"></i> Skip (${tally.low})</span>
-      <span class="lead-cal-undated">Big number = every lead that month (tap it to list them) · Dots = how you sorted them (${dated}) · 🏆 = booked jobs · No month yet: ${undated}</span>
       ${state.leadCalOffset ? '<button type="button" class="lead-cal-link" data-lead-cal="today">Back to this month</button>' : ''}
       ${picked ? `<button type="button" class="lead-cal-clear" data-lead-clear="1">Showing ${esc(picked)} &times;</button>` : ''}
     </div>`;
@@ -749,7 +767,7 @@ function leadCatTile(r, big) {
     const img = url
         ? `<img src="${attr(url)}" alt="" loading="lazy" referrerpolicy="no-referrer" data-lead-img="${attr(r.id || '')}">`
         : '';
-    return `<span class="lead-tile ${cls}${big ? ' is-big' : ''}${img ? ' has-img' : ''}${r.imageBroken ? ' is-stale' : ''}" aria-hidden="true">${icon}${img}${r.imageBroken ? '<em class="lead-stale-badge">!</em>' : ''}</span>`;
+    return `<span class="lead-tile ${cls}${big ? ' is-big' : ''}${img ? ' has-img' : ''}${r.imageBroken ? ' is-stale' : ''}" aria-hidden="true">${icon}${img}${r.imageBroken && big ? '<em class="lead-stale-badge">!</em>' : ''}</span>`;
 }
 
 /*  One page-wide listener catches any lead photo that fails to load. */
@@ -1497,7 +1515,6 @@ function leadMainHtml() {
                 ${leadTh('location', 'Location', 'lead-where')}
                 ${leadTh('value', 'Est. Value', 'lead-num')}
                 ${leadTh('nextact', 'Next Action', 'lead-nactcol')}
-                <th class="lead-morecol"></th>
               </tr>
             </thead>
             <tbody id="lead-rows"></tbody>
@@ -1506,43 +1523,6 @@ function leadMainHtml() {
 
         <div class="lead-foot" id="lead-foot"></div>
       </div>`;
-}
-
-/*  WHY CHASE IT: a short reason, only from what's on the lead - Max's own
-    sorting reason first, then "we did it last time", then the research's
-    fit note, then "annual". Nothing there = no note (never made up).   */
-function leadWhy(r) {
-    if (r.verdict === 'pass' || r.stage === 'lost' || r.stage === 'won') return '';
-    const short = (s) => {
-        const t = String(s || '')
-            .replace(/\s+/g, ' ')
-            .trim()
-            .replace(/^[-–—:\s]+/, '');
-        const cut = t.split(/(?<=[.!?])\s/)[0].replace(/\.$/, '');
-        return cut.length > 60 ? cut.slice(0, 57).replace(/\s+\S*$/, '') + '…' : cut;
-    };
-    // the reason given when the lead was sorted ("Chasing — Past client - Mackay Turf Club")
-    const mine = (r.history || [])
-        .map((h) => String((h && h.text) || ''))
-        .reverse()
-        .map((t) => {
-            // only the reason given when it was sorted - "Max adds" notes are to-dos, not reasons
-            const b = t.match(/Lead sorting[^:]*:\s*Chasing\s*[—-]\s*(.+)$/i);
-            return b ? b[1] : '';
-        })
-        // drop vague words ("Good potential", "Max: chase") - keep the first real reason after them
-        .map((t) =>
-            String(t || '')
-                .split(/(?<=[.!?])\s+/)
-                .filter((x) => !/^(max:\s*\w+|good potential|worth it|chase( it)?|definitely)[.!]?$/i.test(x.trim()))
-                .join(' ')
-        )
-        .find((t) => t.trim());
-    if (/soundzgood/i.test(r.incumbent || '')) return 'We did it last time'; // the strongest reason
-    if (mine) return short(mine);
-    if (String(r.whyFit || '').trim()) return short(r.whyFit);
-    if (/^\s*annual/i.test(r.recurrence || '')) return 'Annual event';
-    return '';
 }
 
 /*  Page numbers: first, last and the current page's neighbours, with …
@@ -1962,7 +1942,6 @@ function leadMobileCardHtml(r) {
       <div class="lead-mc-title">
         <h3>${esc(name)}${r.target ? ' <span class="lead-ev-star">★</span>' : ''}</h3>
         ${org ? `<p>${esc(org)}</p>` : ''}
-        ${leadWhy(r) ? `<p class="lead-why">${esc(leadWhy(r))}</p>` : ''}
       </div>
       <span class="lead-mc-stage">${esc(LEAD_STAGES[r.stage || 'new'] || 'New')}</span>
     </header>
@@ -2003,19 +1982,19 @@ function renderLeadRows() {
     // Est. Value only when a lead in this list has one (a quote or Max's estimate)
     const showVal = all.some((r) => leadValue(r));
     const table = host.closest('table');
-    if (table) table.classList.toggle('no-val', !showVal);
+    if (table) {
+        table.classList.toggle('no-val', !showVal);
+        table.classList.toggle('is-slim', !!state.openLeadId);
+    }
 
     host.innerHTML = rows.length
         ? rows
               .map((r) => {
-                  const when = leadWhen(r);
-                  const where = r.venue || r.town || '';
-                  const km = leadKmText(r);
+                  const when = leadShortWhen(r);
+                  const where = leadShortWhere(r);
                   const fu = leadFollowState(r);
                   const name = r.title || r.eventName || r.contactName || 'Untitled lead';
                   const org = leadOrganiser(r);
-                  const time = leadStartTime(r);
-                  const why = leadWhy(r);
                   return `
     <tr class="lead-row${state.openLeadId === r.id ? ' is-open' : ''}" data-open-lead="${attr(r.id)}">
       <td class="lead-evcol">
@@ -2024,15 +2003,11 @@ function renderLeadRows() {
           <span class="lead-ev-text">
             <span class="lead-ev-name" title="${attr(name)}">${esc(name)}${r.target ? ' <span class="lead-ev-star" title="My target">★</span>' : ''}</span>
             ${org ? `<span class="lead-ev-org" title="${attr(org)}">${esc(org)}</span>` : ''}
-            ${why ? `<span class="lead-why" title="Why chase it">${esc(why)}</span>` : ''}
           </span>
         </div>
       </td>
-      <td class="lead-when">${when ? `<span class="lead-ico" aria-hidden="true">📅</span>${esc(when)}` : '<span class="ad-cell-muted">—</span>'}${time && !String(when).includes(time) ? `<span class="lead-time" title="${attr(time)}">${esc(time)}</span>` : ''}</td>
-      <td class="lead-where">
-        ${where ? `<span class="lead-loc" title="${attr(where)}"><span class="lead-ico" aria-hidden="true">📍</span>${esc(where)}</span>` : '<span class="ad-cell-muted">—</span>'}
-        ${km ? `<span class="lead-km">${esc(km)}</span>` : ''}
-      </td>
+      <td class="lead-when" title="${attr(leadWhen(r))}">${when ? esc(when) : '<span class="ad-cell-muted">—</span>'}</td>
+      <td class="lead-where" title="${attr(r.venue || r.town || '')}">${where ? esc(where) : '<span class="ad-cell-muted">—</span>'}</td>
       <td class="lead-num">${leadValueHtml(r)}</td>
       <td class="lead-nactcol">${leadNextActHtml(r)}${fu ? `<span class="lead-fu is-${fu}">${fu === 'overdue' ? 'Overdue ' : 'Due '}${esc(fmtLeadDate(String(r.followUp).slice(0, 10)))}</span>` : ''}${(() => {
           const e = leadEoi(r);
@@ -2040,11 +2015,10 @@ function renderLeadRows() {
               ? `<span class="lead-eoi is-${e.state}" title="${attr(e.note || 'Supplier deadline')}">EOI closes ${esc(fmtLeadDate(e.date))}</span>`
               : '';
       })()}</td>
-      <td class="ad-cell-right lead-morecol"><button type="button" class="lead-more" data-open-lead="${attr(r.id)}" aria-label="${r.id === state.openLeadId ? 'Close' : 'Open'} ${attr(name)}">${r.id === state.openLeadId ? 'Less' : 'More'}</button></td>
     </tr>`;
               })
               .join('')
-        : `<tr class="lead-empty-row"><td colspan="6">${leadEmptyHtml()}</td></tr>`;
+        : `<tr class="lead-empty-row"><td colspan="5">${leadEmptyHtml()}</td></tr>`;
     const mc = document.getElementById('lead-mcards');
     if (mc) mc.innerHTML = rows.length ? rows.map(leadMobileCardHtml).join('') : leadEmptyHtml();
 

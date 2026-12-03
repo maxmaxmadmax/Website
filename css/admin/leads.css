@@ -3614,14 +3614,7 @@ body.ad-rate-app .rt-wrap {
     font-weight: 600;
     color: #666;
 }
-.lead-why {
-    display: block;
-    font-size: 0.75rem;
-    color: #1e7a46;
-    font-weight: 600;
-    margin-top: 2px;
-}
-/* 5 or 6 columns now: Event, Date, Location, (Est. Value), Next Action, More */
+/* 4 or 5 columns now: Event, Date, Location, (Est. Value), Next Action */
 .lead-table.lead-table-v2 {
     min-width: 760px;
 }
@@ -3640,14 +3633,24 @@ body.ad-rate-app .rt-wrap {
 .lead-table-v2 thead th.lead-nactcol {
     width: 180px;
 }
-.lead-table-v2 thead th.lead-morecol {
-    width: 76px;
-}
 /* a smaller photo tile gives the event name room */
 .lead-table-v2 .lead-evcol .lead-tile {
     width: 64px !important;
     height: 44px !important;
     flex: 0 0 64px !important;
+}
+/* a lead open on the right: just photo, name and date */
+.lead-table-v2.is-slim {
+    min-width: 0;
+}
+.lead-table-v2.is-slim .lead-where,
+.lead-table-v2.is-slim .lead-num,
+.lead-table-v2.is-slim .lead-nactcol {
+    display: none;
+}
+.lead-table-v2 .lead-when,
+.lead-table-v2 .lead-where {
+    white-space: nowrap;
 }
 .lead-table-v2.no-val .lead-num {
     display: none;
