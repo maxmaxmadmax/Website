@@ -3509,3 +3509,202 @@ body.ad-rate-app .rt-wrap {
 .lead-wslot.is-today .lead-cdot.is-empty {
     box-shadow: none;
 }
+
+/* ===== Gig Opportunities, simple (3 Dec 2026): List | Calendar, 3 chips + More views, Filters panel ===== */
+.lead-top {
+    align-items: center;
+    gap: 12px;
+}
+.lead-viewsw {
+    display: inline-flex;
+    margin-left: auto;
+    border: 1px solid var(--ad-line);
+    border-radius: 10px;
+    overflow: hidden;
+    background: var(--ad-white);
+}
+.lead-viewsw button {
+    border: 0;
+    background: none;
+    padding: 8px 14px;
+    font: inherit;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    color: var(--ad-ink, #111);
+}
+.lead-viewsw button.is-on {
+    background: var(--ad-orange);
+    color: var(--ad-white);
+}
+.lead-chips {
+    align-items: center;
+}
+.lead-chip-note {
+    font-style: normal;
+    font-size: 0.72rem;
+    color: #c0392b;
+    margin-left: 4px;
+}
+.lead-moreviews {
+    position: relative;
+}
+.lead-moreviews summary {
+    list-style: none;
+    cursor: pointer;
+    padding: 6px 12px;
+    border: 1px dashed var(--ad-line);
+    border-radius: 999px;
+    font-size: 0.85rem;
+    white-space: nowrap;
+}
+.lead-moreviews summary::-webkit-details-marker {
+    display: none;
+}
+.lead-moreviews-menu {
+    position: absolute;
+    z-index: 20;
+    top: calc(100% + 4px);
+    left: 0;
+    min-width: 190px;
+    background: var(--ad-white);
+    border: 1px solid var(--ad-line);
+    border-radius: 10px;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
+    padding: 4px;
+    display: grid;
+}
+.lead-moreviews-menu button {
+    text-align: left;
+    border: 0;
+    background: none;
+    padding: 8px 10px;
+    border-radius: 7px;
+    font: inherit;
+    font-size: 0.85rem;
+    cursor: pointer;
+}
+.lead-moreviews-menu button:hover,
+.lead-moreviews-menu button.is-active {
+    background: #fff3ea;
+}
+.lead-moreviews-menu span {
+    color: #888;
+}
+.lead-filter-btn {
+    border: 1px solid var(--ad-line);
+    background: var(--ad-white);
+    border-radius: 10px;
+    padding: 0 14px;
+    font: inherit;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+}
+.lead-filter-btn.is-on {
+    border-color: var(--ad-orange);
+    color: var(--ad-orange);
+}
+.lead-filter-btn span {
+    display: inline-block;
+    min-width: 18px;
+    border-radius: 9px;
+    background: var(--ad-orange);
+    color: var(--ad-white);
+    font-size: 0.72rem;
+    text-align: center;
+}
+.lead-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 10px;
+    padding: 10px 12px;
+    margin: 0 0 10px;
+    border: 1px solid var(--ad-line);
+    border-radius: 12px;
+    background: var(--ad-white);
+}
+.lead-filters[hidden] {
+    display: none;
+}
+.lead-filters label {
+    display: grid;
+    gap: 3px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: #666;
+}
+.lead-why {
+    display: block;
+    font-size: 0.75rem;
+    color: #1e7a46;
+    font-weight: 600;
+    margin-top: 2px;
+}
+/* 5 or 6 columns now: Event, Date, Location, (Est. Value), Next Action, More */
+.lead-table.lead-table-v2 {
+    min-width: 760px;
+}
+.lead-table-v2 thead th.lead-evcol {
+    width: auto;
+}
+.lead-table-v2 thead th.lead-datecol {
+    width: 140px;
+}
+.lead-table-v2 thead th.lead-where {
+    width: 180px;
+}
+.lead-table-v2 thead th.lead-num {
+    width: 100px;
+}
+.lead-table-v2 thead th.lead-nactcol {
+    width: 180px;
+}
+.lead-table-v2 thead th.lead-morecol {
+    width: 76px;
+}
+.lead-table-v2.no-val .lead-num {
+    display: none;
+}
+/* empty list: say why and offer the way out */
+.lead-empty-row td {
+    padding: 0 !important;
+}
+.lead-empty {
+    text-align: center;
+    padding: 36px 16px;
+}
+.lead-empty-title {
+    margin: 0 0 4px;
+    font-size: 1rem;
+    font-weight: 700;
+}
+.lead-empty-tip {
+    margin: 0 0 14px;
+    color: #666;
+    font-size: 0.88rem;
+}
+.lead-empty-acts {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+}
+.lead-empty-btn {
+    font-size: 0.82rem;
+    padding: 7px 14px;
+}
+.lead-chip-cal {
+    white-space: nowrap;
+}
+@media (max-width: 760px) {
+    .lead-top {
+        flex-wrap: wrap;
+    }
+    .lead-viewsw {
+        order: 3;
+        margin-left: 0;
+    }
+}

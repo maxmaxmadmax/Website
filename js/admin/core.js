@@ -121,7 +121,8 @@ const state = {
     leadSearch: '',
     leadCompose: null,
     leadTab: 'overview', // side-panel tab: overview / details / contacts / outreach / notes
-    leadChip: 'all', // quick-filter chip: all / high / medium / low / inplay / won / lost / needs
+    leadView: 'list', // Gig Opportunities: 'list' | 'calendar'
+    leadChip: '', // '' = first visit: Follow-ups if any are due, else all. Quick-filter chip: all / high / medium / low / inplay / won / lost / needs
     leadRange: 'all', // Showing: all / next12 / next3 / month / nodate / past
     leadSort: 'date', // Sort column: date / priority / value / name / location / category / stage / last / updated
     leadSortDir: '', // 'asc' / 'desc'; '' = that column's natural direction
