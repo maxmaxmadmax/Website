@@ -1402,8 +1402,8 @@ function leadFiltersOn() {
 function leadChipBarHtml() {
     const c = leadChipCounts();
     // first visit: Follow-ups if any are waiting, else every lead
-    if (!state.leadChip) state.leadChip = c.followups ? 'followups' : 'all';
-    const ch = state.leadChip;
+    if (!state.leadChip && (state.leads || []).length) state.leadChip = c.followups ? 'followups' : 'all'; // once the leads are in
+    const ch = state.leadChip || 'all';
     const chip = (k, label, note) => `
           <button type="button" class="lead-chip${ch === k ? ' is-active' : ''}" data-lead-chip="${k}">
             ${label} <span>(${c[k]})</span>${note ? `<em class="lead-chip-note">${note}</em>` : ''}

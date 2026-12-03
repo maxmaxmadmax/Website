@@ -3665,6 +3665,12 @@ body.ad-rate-app .rt-wrap {
 .lead-table-v2 thead th.lead-morecol {
     width: 76px;
 }
+/* a smaller photo tile gives the event name room */
+.lead-table-v2 .lead-evcol .lead-tile {
+    width: 64px !important;
+    height: 44px !important;
+    flex: 0 0 64px !important;
+}
 .lead-table-v2.no-val .lead-num {
     display: none;
 }
