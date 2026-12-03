@@ -3898,3 +3898,11 @@ body.ad-rate-app .rt-wrap {
     font-weight: 400;
     color: var(--ad-faint);
 }
+button.lead-flag-tag {
+    border: 0;
+    cursor: pointer;
+    font-family: inherit;
+}
+button.lead-flag-tag:hover {
+    filter: brightness(0.95);
+}

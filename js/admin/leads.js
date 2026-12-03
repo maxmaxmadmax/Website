@@ -2114,7 +2114,7 @@ function renderLeadRows() {
       <td class="lead-when" title="${attr(leadWhen(r))}">${when ? esc(when) : '<span class="ad-cell-muted">—</span>'}</td>
       <td class="lead-where" title="${attr(r.venue || r.town || '')}">${where ? esc(where) : '<span class="ad-cell-muted">—</span>'}</td>
       <td class="lead-num">${leadValueHtml(r)}</td>
-      <td class="lead-nactcol">${r.outreachFlag ? '<span class="lead-flag-tag">⚑ Check draft</span>' : leadNextActHtml(r)}${fu ? `<span class="lead-fu is-${fu}">${fu === 'overdue' ? 'Overdue ' : 'Due '}${esc(fmtLeadDate(String(r.followUp).slice(0, 10)))}</span>` : ''}${(() => {
+      <td class="lead-nactcol">${r.outreachFlag ? `<button type="button" class="lead-flag-tag" data-lead-nact="email" data-id="${attr(r.id)}" title="Open the draft - edit and send">⚑ Check draft</button>` : leadNextActHtml(r)}${fu ? `<span class="lead-fu is-${fu}">${fu === 'overdue' ? 'Overdue ' : 'Due '}${esc(fmtLeadDate(String(r.followUp).slice(0, 10)))}</span>` : ''}${(() => {
           const e = leadEoi(r);
           return e && e.state !== 'closed'
               ? `<span class="lead-eoi is-${e.state}" title="${attr(e.note || 'Supplier deadline')}">EOI closes ${esc(fmtLeadDate(e.date))}</span>`
