@@ -478,7 +478,10 @@
     border: 1px solid var(--ad-line);
     border-radius: 10px;
     box-shadow: 0 -10px 30px rgba(20, 22, 30, 0.18);
-    overflow: hidden;
+    /* the whole inventory shows on click: scroll through it */
+    max-height: min(420px, 55vh);
+    overflow-y: auto;
+    overscroll-behavior: contain;
 }
 .qb-res {
     display: flex;

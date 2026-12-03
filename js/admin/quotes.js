@@ -2140,12 +2140,24 @@ function djFeeItem() {
         description: f.description == null ? 'Sourcing, scheduling and managing your DJ, with backup cover' : f.description
     };
 }
-/*  Matches for the quote add-search: inventory + active crew/vehicles. */
+/*  Matches for the quote add-search: inventory + active crew/vehicles.
+    Nothing typed = EVERYTHING, A-Z, to scroll and pick (Max, 3 Dec 2026);
+    typing narrows it down. No cap - the list scrolls.                    */
 function quoteSearchMatches(term) {
     const t = String(term || '')
         .trim()
         .toLowerCase();
-    if (!t) return [];
+    if (!t) {
+        const all = quoteAddSearchList()
+            .slice()
+            .sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), undefined, { numeric: true, sensitivity: 'base' }));
+        return all
+            .filter((x) => x.bundle === 'package')
+            .concat(
+                all.filter((x) => x.system && x.bundle !== 'package'),
+                all.filter((x) => !x.system)
+            );
+    }
     if (state.djFee === undefined && !state.djFeeLoading) {
         // not loaded yet (Entertainment not opened) - fetch once
         state.djFeeLoading = true;
@@ -2206,7 +2218,7 @@ function quoteSearchMatches(term) {
         t,
         (it) => it.name,
         (it) => [it.sub],
-        8 - feeHit.length
+        0
     );
     return feeHit.concat(
         hits
@@ -2221,15 +2233,6 @@ function quoteSearchMatches(term) {
 function renderInvResults(term) {
     const box = document.getElementById('q-inv-results');
     if (!box) return [];
-    const t = String(term || '')
-        .trim()
-        .toLowerCase();
-    if (!t) {
-        box.hidden = true;
-        box.innerHTML = '';
-        invSearchActive = -1;
-        return [];
-    }
     const matches = quoteSearchMatches(term);
     if (!matches.length) {
         box.hidden = false;
@@ -2247,6 +2250,8 @@ function renderInvResults(term) {
     </div>`
         )
         .join('');
+    const on = box.querySelector('.is-active');
+    if (on) on.scrollIntoView({ block: 'nearest' }); // arrow keys keep the pick in view
     return matches;
 }
 
@@ -2290,8 +2295,10 @@ function wireInvTypeahead() {
         invSearchActive = -1;
         renderInvResults(input.value);
     });
-    input.addEventListener('focus', () => {
-        if (input.value.trim()) renderInvResults(input.value);
+    // click in = the whole list opens (typing narrows it)
+    input.addEventListener('focus', () => renderInvResults(input.value));
+    input.addEventListener('click', () => {
+        if (box.hidden) renderInvResults(input.value);
     });
     input.addEventListener('keydown', (e) => {
         const matches = quoteSearchMatches(input.value);
