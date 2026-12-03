@@ -2893,7 +2893,6 @@ function leadDetailHtml() {
       <div class="lead-dhead">
         <div class="lead-dtitle">
           <h2>${isNew ? 'New lead' : esc(r.title || r.contactName || 'Lead')}</h2>
-          ${deep ? '' : r.target ? '<span class="lead-target is-on" title="My target">★</span>' : ''}
           ${!deep ? '' : `<button type="button" class="lead-target${r.target ? ' is-on' : ''}" data-lead-act="target" title="My Targets" aria-pressed="${!!r.target}" aria-label="Add to My Targets">${r.target ? '★' : '☆'}</button>`}
         </div>
         ${

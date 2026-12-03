@@ -3734,6 +3734,20 @@ body.ad-rate-app .rt-wrap {
 .lead-sf-bar .lead-act-more {
     width: 100%;
 }
+/* actions menu: plain items, only Delete in red */
+.lead-sf-bar .lead-more-menu button {
+    color: var(--ad-ink, #111);
+}
+.lead-sf-bar .lead-more-menu button:hover {
+    background: #fff3ea;
+}
+.lead-sf-bar .lead-more-menu button[data-lead-act='delete'] {
+    color: var(--ad-red, #c0392b);
+    border-top: 1px solid var(--ad-line);
+}
+.lead-sf-bar .lead-more-menu button[data-lead-act='delete']:hover {
+    background: var(--ad-red-bg);
+}
 .lead-sf-bar .lead-more-menu button[disabled] {
     opacity: 0.45;
     cursor: not-allowed;
