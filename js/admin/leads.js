@@ -2647,84 +2647,32 @@ function leadSurfaceHtml(r, doc) {
 }
 
 /*  FLAGGED FOR OUTREACH (Max, 4 Dec 2026): the agent (ChatGPT, signed in as
-    the agents' admin login) flags a good job and writes an email draft here;
-    Max checks it, then Send (the built-in emailer, draft filled in) or Not
-    this one. To text instead, Max copies the wording. Nothing sends itself. */
+    the agents' admin login) opens Prepare outreach, writes the email in the
+    emailer and presses Save draft - that flags the lead. Max sees a slim
+    "draft ready" bar here: Open draft (the same emailer, draft filled in,
+    he presses Send) or Not this one. Nothing sends itself.               */
 function leadOutreachHtml(doc) {
-    if (!doc) return '';
-    if (!doc.outreachFlag)
-        return `<button type="button" class="lead-act lead-act-wide lead-flag-btn" data-lead-act="flag">⚑ Flag for outreach</button>`;
-    const d = doc.outreachDraft || {};
-    const hasEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(doc.email || '').trim());
+    if (!doc || !doc.outreachFlag) return '';
     return `
-    <div class="lead-flagbox">
-      <p class="lead-flag-h">⚑ Flagged for outreach</p>
-      <label class="lead-flag-f">Why chase it
-        <input class="ad-input" id="lead-od-why" value="${attr(doc.outreachWhy || '')}" placeholder="One line: why this is a good job for us"></label>
-      <label class="lead-flag-f">Email subject
-        <input class="ad-input" id="lead-od-subject" value="${attr(d.subject || '')}" placeholder="Subject"></label>
-      <label class="lead-flag-f">Email draft
-        <textarea class="ad-input" id="lead-od-body" rows="9" placeholder="Hi …">${esc(d.body || '')}</textarea></label>
+    <div class="lead-flagbar">
+      <p class="lead-flag-h">⚑ Outreach draft ready</p>
+      ${doc.outreachWhy ? `<p class="lead-flag-why">${esc(doc.outreachWhy)}</p>` : ''}
       <div class="lead-flag-acts">
-        <button type="button" class="lead-cta" data-lead-act="odsend"${hasEmail ? '' : ' disabled title="No email address - copy the wording into a text instead"'}>✉ Send</button>
-        <button type="button" class="lead-act" data-lead-act="odsave">Save draft</button>
-        <button type="button" class="lead-act" data-lead-act="odcopy">Copy wording</button>
+        <button type="button" class="lead-cta" data-lead-act="email">✉ Open draft</button>
         <button type="button" class="lead-act lead-flag-no" data-lead-act="unflag">Not this one</button>
       </div>
-      <p class="lead-flag-msg" id="lead-od-msg" role="status"></p>
     </div>`;
 }
 
 /*  Save the flag / draft straight to the lead (no Save changes needed). */
-async function leadOutreachWrite(patch, logText) {
-    const id = state.openLeadId;
+async function leadOutreachWrite(id, patch, logText) {
     if (!id || id === '__new__') return false;
-    const msg = document.getElementById('lead-od-msg');
-    try {
-        const { doc, setDoc } = fb.f;
-        await setDoc(doc(fb.db, 'leads', id), { ...patch, updatedAt: Date.now() }, { merge: true });
-        const cur = (state.leads || []).find((x) => x.id === id);
-        if (cur) Object.assign(cur, patch);
-        if (logText) await leadLog(id, logText);
-        return true;
-    } catch (err) {
-        setMsg(msg, (err && err.message) || 'Could not save.', 'is-bad');
-        return false;
-    }
-}
-function leadOutreachRead() {
-    const v = (id, n) =>
-        String((document.getElementById(id) || {}).value || '')
-            .trim()
-            .slice(0, n);
-    return {
-        outreachWhy: v('lead-od-why', 300),
-        outreachDraft: { subject: v('lead-od-subject', 200), body: v('lead-od-body', 6000), at: Date.now() }
-    };
-}
-async function leadOutreachAct(what) {
-    const msg = document.getElementById('lead-od-msg');
-    if (what === 'flag') {
-        if (await leadOutreachWrite({ outreachFlag: true, flaggedAt: Date.now() }, 'Flagged for outreach')) render();
-    } else if (what === 'unflag') {
-        if (await leadOutreachWrite({ outreachFlag: false }, 'Not this one - outreach flag removed')) {
-            render();
-            renderLeadRows();
-        }
-    } else if (what === 'odsave') {
-        if (await leadOutreachWrite(leadOutreachRead(), 'Outreach draft saved')) setMsg(msg, 'Draft saved.', 'is-ok');
-    } else if (what === 'odcopy') {
-        const d = leadOutreachRead().outreachDraft;
-        try {
-            await navigator.clipboard.writeText(d.body);
-            setMsg(msg, 'Copied - paste it into a text.', 'is-ok');
-        } catch {
-            setMsg(msg, 'Could not copy - select the text and copy it.', 'is-bad');
-        }
-    } else if (what === 'odsend') {
-        // save any edits first, then open the emailer with the draft in it
-        if (await leadOutreachWrite(leadOutreachRead())) openLeadCompose();
-    }
+    const { doc, setDoc } = fb.f;
+    await setDoc(doc(fb.db, 'leads', id), { ...patch, updatedAt: Date.now() }, { merge: true });
+    const cur = (state.leads || []).find((x) => x.id === id);
+    if (cur) Object.assign(cur, patch);
+    if (logText) await leadLog(id, logText);
+    return true;
 }
 
 /* ---- contacts: the main contact plus any number of others ---- */
@@ -3231,7 +3179,8 @@ function wireLeadDetail() {
         const what = act.getAttribute('data-lead-act');
         if (what !== 'more' && menu) menu.classList.remove('is-open');
         if (what === 'email') openLeadCompose();
-        else if (['flag', 'unflag', 'odsave', 'odcopy', 'odsend'].includes(what)) leadOutreachAct(what);
+        else if (what === 'unflag')
+            leadOutreachWrite(state.openLeadId, { outreachFlag: false }, 'Not this one - outreach flag removed').then(() => render());
         else if (what === 'ics') leadIcsDownload(leadDraft, state.openLeadId);
         else if (what === 'won') {
             leadDraft.stage = 'won';
@@ -3442,20 +3391,16 @@ function leadCouncilEmail(r, who, ev) {
 
 function openLeadCompose() {
     const r = leadDraft;
-    if (!String(r.email || '').trim()) {
-        const msg = document.getElementById('lead-msg');
-        setMsg(msg, 'Add an email address first.', 'is-bad');
-        return;
-    }
     const who = (r.contactName || '').trim().split(/\s+/)[0] || 'there';
     const ev = r.eventName || r.title || 'your event';
     // Scout's draft (asked for in Lead Rating) wins over the standard template
     const draft = ((state.leads || []).find((x) => x.id === state.openLeadId) || {}).outreachDraft;
     if (draft && String(draft.body || '').trim()) {
         state.leadCompose = {
-            to: r.email.trim(),
+            to: String(r.email || '').trim(), // blank is fine: a draft can be saved, Send checks the address
             subject: draft.subject || `SoundzGood Whitsundays — ${ev}`,
             body: draft.body,
+            why: ((state.leads || []).find((x) => x.id === state.openLeadId) || {}).outreachWhy || '',
             leadId: state.openLeadId
         };
         render();
@@ -3463,7 +3408,7 @@ function openLeadCompose() {
     }
     if (leadIsCouncil(r)) {
         state.leadCompose = {
-            to: r.email.trim(),
+            to: String(r.email || '').trim(), // blank is fine: a draft can be saved, Send checks the address
             subject: `SoundzGood — event production for ${ev}`,
             body: leadCouncilEmail(r, who, ev),
             leadId: state.openLeadId
@@ -3484,7 +3429,7 @@ Cheers,
 Max
 SoundzGood Whitsundays
 www.soundzgood.com.au`;
-    state.leadCompose = { to: r.email.trim(), subject, body, leadId: state.openLeadId };
+    state.leadCompose = { to: String(r.email || '').trim(), subject, body, leadId: state.openLeadId };
     render();
 }
 
@@ -3498,13 +3443,16 @@ function leadComposeHtml() {
           <button type="button" class="inv-detail-close" id="lead-compose-close" aria-label="Close">&times;</button>
         </header>
         <div class="lead-compose-body">
+          <label class="ad-field"><span>Why chase it <em class="lead-compose-opt">(note for Max)</em></span><input class="ad-input" id="lc-why" value="${attr(c.why || '')}" placeholder="One line: why this is a good job for us"></label>
           <label class="ad-field"><span>To</span><input class="ad-input" id="lc-to" value="${attr(c.to)}"></label>
           <label class="ad-field"><span>Subject</span><input class="ad-input" id="lc-subject" value="${attr(c.subject)}"></label>
           <label class="ad-field"><span>Message</span><textarea class="ad-input" id="lc-body" rows="12">${esc(c.body)}</textarea></label>
-          <p class="lead-compose-note">Sends from bookings@soundzgood.com.au. Nothing goes out until you press Send.</p>
+          <p class="lead-compose-note">Sends from bookings@soundzgood.com.au. Nothing goes out until you press Send. Save draft keeps it on the lead and puts it on the ⚑ Flagged list.</p>
         </div>
         <footer class="lead-compose-foot">
           <button type="button" class="ad-btn" id="lc-cancel">Cancel</button>
+          <button type="button" class="ad-btn" id="lc-copy">Copy wording</button>
+          <button type="button" class="ad-btn" id="lc-save">Save draft</button>
           <button type="button" class="ad-btn ad-btn-primary" id="lc-send">Send email</button>
           <span class="ad-quote-msg" id="lc-msg"></span>
         </footer>
@@ -3525,6 +3473,53 @@ function wireLeadCompose() {
     if (back)
         back.addEventListener('click', (e) => {
             if (e.target === back) close();
+        });
+
+    // SAVE DRAFT: keep it on the lead and flag it for Max to check
+    const saveDraft = document.getElementById('lc-save');
+    if (saveDraft)
+        saveDraft.addEventListener('click', async () => {
+            const msg = document.getElementById('lc-msg');
+            const v = (id, n) =>
+                String((document.getElementById(id) || {}).value || '')
+                    .trim()
+                    .slice(0, n);
+            const body = v('lc-body', 6000);
+            if (!body) {
+                setMsg(msg, 'Write the email first.', 'is-bad');
+                return;
+            }
+            saveDraft.disabled = true;
+            try {
+                await leadOutreachWrite(
+                    state.leadCompose.leadId,
+                    {
+                        outreachFlag: true,
+                        flaggedAt: Date.now(),
+                        outreachWhy: v('lc-why', 300),
+                        outreachDraft: { subject: v('lc-subject', 200), body, at: Date.now() }
+                    },
+                    'Outreach draft saved - flagged for Max to check'
+                );
+                state.leadCompose = null;
+                render();
+                setMsg(document.getElementById('lead-msg'), 'Draft saved - on the ⚑ Flagged list.', 'is-ok');
+            } catch (err) {
+                setMsg(msg, (err && err.message) || 'Could not save.', 'is-bad');
+                saveDraft.disabled = false;
+            }
+        });
+    // COPY WORDING: to text it instead
+    const copy = document.getElementById('lc-copy');
+    if (copy)
+        copy.addEventListener('click', async () => {
+            const msg = document.getElementById('lc-msg');
+            try {
+                await navigator.clipboard.writeText(document.getElementById('lc-body').value || '');
+                setMsg(msg, 'Copied - paste it into a text.', 'is-ok');
+            } catch {
+                setMsg(msg, 'Could not copy - select the text and copy it.', 'is-bad');
+            }
         });
 
     const send = document.getElementById('lc-send');

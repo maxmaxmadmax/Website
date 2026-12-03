@@ -3856,35 +3856,11 @@ body.ad-rate-app .rt-wrap {
     white-space: nowrap;
 }
 
-/* flagged for outreach: the agent's email draft, checked by Max */
-.lead-flag-btn {
-    margin-top: 4px;
-}
-.lead-flagbox {
-    display: grid;
-    gap: 8px;
-    padding: 12px;
-    border: 1px solid var(--ad-orange);
-    border-radius: 12px;
-    background: var(--ad-orange-soft);
-}
+/* flagged for outreach: the agent saved an email draft for Max to check */
 .lead-flag-h {
     margin: 0;
     font-weight: 700;
     color: var(--ad-ink);
-}
-.lead-flag-f {
-    display: grid;
-    gap: 4px;
-    font-size: 0.75rem;
-    font-weight: 600;
-    color: var(--ad-muted);
-}
-.lead-flag-f textarea {
-    resize: vertical;
-    font: inherit;
-    font-size: 0.88rem;
-    line-height: 1.45;
 }
 .lead-flag-acts {
     display: flex;
@@ -3893,13 +3869,6 @@ body.ad-rate-app .rt-wrap {
 }
 .lead-flag-no {
     color: var(--ad-muted);
-}
-.lead-flag-msg {
-    margin: 0;
-    font-size: 0.8rem;
-}
-.lead-flag-msg:empty {
-    display: none;
 }
 .lead-flag-tag {
     display: inline-block;
@@ -3910,4 +3879,22 @@ body.ad-rate-app .rt-wrap {
     font-size: 0.75rem;
     font-weight: 700;
     white-space: nowrap;
+}
+.lead-flagbar {
+    display: grid;
+    gap: 6px;
+    padding: 10px 12px;
+    border: 1px solid var(--ad-orange);
+    border-radius: 12px;
+    background: var(--ad-orange-soft);
+}
+.lead-flag-why {
+    margin: 0;
+    font-size: 0.85rem;
+    color: var(--ad-ink);
+}
+.lead-compose-opt {
+    font-style: normal;
+    font-weight: 400;
+    color: var(--ad-faint);
 }
