@@ -8,8 +8,8 @@
    the quotes and the helpers (esc, attr, money) and wires the clicks.
    ========================================================================== */
 
-import { owesMoney } from './messages.js?v=918'; // who still owes money
-import { isBooked, pickLineProgress } from './stock.js?v=918';
+import { owesMoney } from './messages.js?v=919'; // who still owes money
+import { isBooked, pickLineProgress } from './stock.js?v=919';
 
 /* which of the 4 steps a job has reached, and how it shows in the list */
 const STAGES = {
@@ -173,8 +173,14 @@ function createdKey(q) {
     return 0;
 }
 
-/* where a job sits in date order: its event date, or - no event date yet - the day it was created (Max, 3 Dec 2026) */
-const sortKey = (q) => eventSortKey(q) || createdKey(q);
+/* date order: by event date; jobs with no event date yet always go to the BOTTOM, newest made first (Max, 3 Dec 2026) */
+function byEventDate(a, b, dir) {
+    const x = eventSortKey(a),
+        y = eventSortKey(b);
+    if (!x !== !y) return x ? -1 : 1;
+    if (!x) return createdKey(b) - createdKey(a);
+    return (x - y) * dir;
+}
 
 /* search + tab + date filter + sort, all from the view's filter state */
 function filterJobs(jobs, f) {
@@ -202,15 +208,15 @@ function filterJobs(jobs, f) {
         return true;
     });
 
-    /*  DEFAULT ("when"): in order of the event, furthest-out first; no event date yet = the day it was created.
+    /*  DEFAULT ("when"): in order of the event, furthest-out first; no event date yet at the bottom.
         The orange "today" line sits between upcoming and past.            */
-    if (f.sort === 'when') return out.sort((a, b) => (sortKey(b) || -1e15) - (sortKey(a) || -1e15));
+    if (f.sort === 'when') return out.sort((a, b) => byEventDate(a, b, -1));
     const dir = f.sortDir === 'asc' ? 1 : -1;
+    if (f.sort === 'date') return out.sort((a, b) => byEventDate(a, b, dir));
     const by =
         {
             customer: (q) => String((q.customer && (q.customer.name || q.customer.business)) || '').toLowerCase(),
             total: (q) => q.totalCents || 0,
-            date: sortKey,
             status: (q) => stageOf(q).step
         }[f.sort] || createdKey;
     return out.sort((a, b) => {
@@ -345,9 +351,9 @@ function rowsHtml(rows, f, h) {
     return rows
         .map((q, i) => {
             let before = '';
-            const t = sortKey(q);
+            const t = eventSortKey(q);
             if (!lineDone && t && i > 0) {
-                const prev = sortKey(rows[i - 1]);
+                const prev = eventSortKey(rows[i - 1]);
                 if (prev && prev >= today !== t >= today) {
                     before = todayLine();
                     lineDone = true;
