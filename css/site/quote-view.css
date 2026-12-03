@@ -138,6 +138,11 @@
     background: #fff;
 }
 
+/* photo rows: the numbers sit level with the photo */
+.qv-table tr:has(.qv-lphoto) td {
+    vertical-align: middle;
+}
+
 .qv-row-disc td {
     color: var(--sg-green);
 }
