@@ -3646,7 +3646,10 @@ body.ad-rate-app .rt-wrap {
 .lead-table-v2.is-slim .lead-where,
 .lead-table-v2.is-slim .lead-num,
 .lead-table-v2.is-slim .lead-nactcol {
-    display: none;
+    display: none !important; /* beats the older desk-layout column rules */
+}
+.lead-table-v2.is-slim thead th.lead-datecol {
+    width: 105px;
 }
 .lead-table-v2 .lead-when,
 .lead-table-v2 .lead-where {
