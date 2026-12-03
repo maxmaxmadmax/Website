@@ -1545,7 +1545,14 @@ function leadWhy(r) {
             const b = t.match(/Lead sorting[^:]*:\s*Chasing\s*[—-]\s*(.+)$/i);
             return b ? b[1] : '';
         })
-        .find((t) => t && !/^Max:\s*\w+\.?$/i.test(t.trim()));
+        // drop vague words ("Good potential", "Max: chase") - keep the first real reason after them
+        .map((t) =>
+            String(t || '')
+                .split(/(?<=[.!?])\s+/)
+                .filter((x) => !/^(max:\s*\w+|good potential|worth it|chase( it)?|definitely)[.!]?$/i.test(x.trim()))
+                .join(' ')
+        )
+        .find((t) => t.trim());
     if (/soundzgood/i.test(r.incumbent || '')) return 'We did it last time'; // the strongest reason
     if (mine) return short(mine);
     if (String(r.whyFit || '').trim()) return short(r.whyFit);
