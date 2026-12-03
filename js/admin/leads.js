@@ -300,7 +300,14 @@ function leadCategories() {
     return [...set].sort((a, b) => a.localeCompare(b));
 }
 
-function leadFiltered(ignoreMonth) {
+/*  A month / week picked BEFORE today = looking at history: show every lead
+    that ran then, whatever chip is on (Follow-ups would hide nearly all). */
+function leadPickedPast() {
+    const now = new Date();
+    const nowKey = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
+    return (!!state.leadMonth && state.leadMonth < nowKey) || (!!state.leadWeek && state.leadWeek < isoWeekInfo(now).key);
+}
+function leadFiltered(ignoreMonth, ignoreChip) {
     const rows = state.leads || [];
     const f = state.leadFilter || 'all';
     const tf = state.leadTypeFilter || 'all';
@@ -309,7 +316,7 @@ function leadFiltered(ignoreMonth) {
     const kf = state.leadContactFilter || 'all';
     const rf = state.leadRegionFilter || 'all';
     const sf = state.leadSizeFilter || 'all';
-    const chip = state.leadChip || 'all';
+    const chip = ignoreChip || (!ignoreMonth && leadPickedPast()) ? 'all' : state.leadChip || 'all';
     const needle = (state.leadSearch || '').trim().toLowerCase();
     return rows.filter((r) => {
         if (f !== 'all' && (r.stage || 'new') !== f) return false;
@@ -602,19 +609,20 @@ function leadCalendarHtml() {
     // every lead per month / week - the SAME rule the list uses when you pick it (19 vs 21 fix, 3 Dec 2026)
     const monthLeads = {};
     const weekLeads = {};
-    leadFiltered(true).forEach((r) => {
-        // last time it ran: a grey "last year" dot, so going back reads as a history of annual events
+    // last time it ran: a grey "last year" dot for EVERY lead (any chip), so going back reads as a history of annual events
+    leadFiltered(true, true).forEach((r) => {
         const lk = leadLastIso(r).slice(0, 7);
         const lw = leadLastWeekKey(r);
-        const k = leadMonthKey(r);
-        if (lk && lk !== k) {
-            monthLeads[lk] = (monthLeads[lk] || 0) + 1;
-            (byMonth[lk] = byMonth[lk] || []).push('past');
-            if (lw && lw !== leadWeekKey(r)) {
-                weekLeads[lw] = (weekLeads[lw] || 0) + 1;
-                (byWeek[lw] = byWeek[lw] || []).push('past');
-            }
+        if (!lk || lk === leadMonthKey(r)) return;
+        monthLeads[lk] = (monthLeads[lk] || 0) + 1;
+        (byMonth[lk] = byMonth[lk] || []).push('past');
+        if (lw && lw !== leadWeekKey(r)) {
+            weekLeads[lw] = (weekLeads[lw] || 0) + 1;
+            (byWeek[lw] = byWeek[lw] || []).push('past');
         }
+    });
+    leadFiltered(true).forEach((r) => {
+        const k = leadMonthKey(r);
         if (!k) return;
         const wk = leadWeekKey(r);
         monthLeads[k] = (monthLeads[k] || 0) + 1;
