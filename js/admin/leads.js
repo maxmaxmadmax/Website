@@ -93,7 +93,16 @@ function blankLead(type) {
         recurrence: '',
         lastEdition: '',
         venueSetup: '',
-        power: ''
+        power: '',
+        summary: '',
+        liveMusic: '',
+        pitch: '',
+        // the act, from Phil (Max, 4 Dec 2026)
+        artistName: '',
+        artistInfo: '',
+        artistFollowing: '',
+        artistUrl: '',
+        artistImage: ''
     };
 }
 
@@ -2589,6 +2598,16 @@ const LEAD_OV_ROWS = [
             ['startTime', 'Start time', '', 'e.g. Gates 5pm']
         ]
     ],
+    [
+        'artist',
+        'Artist',
+        [
+            ['artistName', 'Name'],
+            ['artistInfo', 'Genre · from', '', 'e.g. Country · from Gympie QLD'],
+            ['artistFollowing', 'Following', '', 'e.g. 52k Spotify monthly listeners'],
+            ['artistUrl', 'Link', '', 'Their site or Spotify']
+        ]
+    ],
     ['runs', 'Runs', [['recurrence', '', '', 'e.g. Mid-March, every year']]],
     [
         'where',
@@ -2661,6 +2680,7 @@ function leadOverviewHtml(r, doc) {
         money,
         last: r.lastEdition,
         acts: r.liveMusic, // who played in past years (Phil)
+        artist: [r.artistName, r.artistInfo, r.artistFollowing].filter((x) => String(x || '').trim()).join(' · '),
         why: why.join(' ')
     };
     let empty = 0;
@@ -2670,7 +2690,16 @@ function leadOverviewHtml(r, doc) {
             return `<div class="lead-ov-row is-editing"><dt>${label}</dt><dd>${leadOvFieldsHtml(r, doc, fields)}</dd></div>`;
         if (!val) empty++;
         if (!val && !state.leadOvAll) return '';
-        return `<div class="lead-ov-row is-tap" data-ov-row="${key}" tabindex="0" role="button" title="Tap to edit"><dt>${label}</dt><dd>${val ? esc(val) : '<span class="lead-ov-add">＋ Add</span>'}</dd></div>`;
+        // the artist: photo + name · genre · following + their link
+        let html = val ? esc(val) : '<span class="lead-ov-add">＋ Add</span>';
+        if (key === 'artist' && val) {
+            const u = leadSafeUrl(r.artistUrl);
+            const img = /^https:\/\//i.test(r.artistImage || '')
+                ? `<img class="lead-ov-artimg" src="${attr(r.artistImage)}" alt="" loading="lazy">`
+                : '';
+            html = `<span class="lead-ov-artist">${img}<span>${esc(val)}${u ? ` · <a href="${attr(u.href)}" target="_blank" rel="noopener noreferrer">${esc(u.hostname.replace(/^(www|open)\./, ''))}</a>` : ''}</span></span>`;
+        }
+        return `<div class="lead-ov-row is-tap" data-ov-row="${key}" tabindex="0" role="button" title="Tap to edit"><dt>${label}</dt><dd>${html}</dd></div>`;
     }).join('');
     const addAll =
         empty && !state.leadOvAll
@@ -3522,6 +3551,11 @@ function leadClean(r) {
         lastEdition: s(r.lastEdition, 400),
         summary: s(r.summary, 1000),
         liveMusic: s(r.liveMusic, 600),
+        artistName: s(r.artistName, 120),
+        artistInfo: s(r.artistInfo, 200),
+        artistFollowing: s(r.artistFollowing, 200),
+        artistUrl: /^https?:\/\//i.test(s(r.artistUrl, 500)) ? s(r.artistUrl, 500) : '',
+        artistImage: /^https?:\/\//i.test(s(r.artistImage, 1000)) ? s(r.artistImage, 1000) : '',
         venueSetup: s(r.venueSetup, 200),
         power: ['mains', 'generator', 'unknown'].includes(r.power) ? r.power : '',
         km: String(r.km == null ? '' : r.km).trim() === '' ? '' : Math.max(0, Math.round(Number(r.km) || 0)),

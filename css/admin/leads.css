@@ -4016,3 +4016,17 @@ button.lead-flag-tag:hover {
     gap: 8px;
     padding-left: 2px;
 }
+
+/* Overview: the artist */
+.lead-ov-artist {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+}
+.lead-ov-artimg {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    object-fit: cover;
+    flex: none;
+}
