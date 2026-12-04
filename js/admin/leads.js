@@ -2798,12 +2798,13 @@ function leadSurfaceHtml(r, doc) {
     he presses Send) or Not this one. Nothing sends itself.               */
 function leadOutreachHtml(doc) {
     if (!doc || !doc.outreachFlag) return '';
+    const ready = !!String((doc.outreachDraft && doc.outreachDraft.body) || '').trim();
     return `
     <div class="lead-flagbar">
-      <p class="lead-flag-h">⚑ Outreach draft ready</p>
+      <p class="lead-flag-h">${ready ? '⚑ Outreach draft ready' : '⚑ Flagged for outreach'}</p>
       ${doc.outreachWhy ? `<p class="lead-flag-why">${esc(doc.outreachWhy)}</p>` : ''}
       <div class="lead-flag-acts">
-        <button type="button" class="lead-cta" data-lead-act="email">✉ Open draft</button>
+        <button type="button" class="lead-cta" data-lead-act="email">${ready ? '✉ Open draft' : '✉ Write email'}</button>
         <button type="button" class="lead-act lead-flag-no" data-lead-act="unflag">Not this one</button>
       </div>
     </div>`;
@@ -3320,6 +3321,11 @@ function leadDetailHtml() {
       <div class="lead-dhead">
         <div class="lead-dtitle">
           <h2>${isNew ? 'New lead' : esc(r.title || r.contactName || 'Lead')}</h2>
+          ${
+              isNew
+                  ? ''
+                  : `<button type="button" class="lead-flagtop${doc && doc.outreachFlag ? ' is-on' : ''}" data-lead-act="${doc && doc.outreachFlag ? 'unflag' : 'flag'}" title="${doc && doc.outreachFlag ? 'Flagged for outreach - tap to unflag' : 'Flag for outreach'}" aria-pressed="${!!(doc && doc.outreachFlag)}">⚑</button>`
+          }
           <button type="button" class="lead-target${r.target ? ' is-on' : ''}" data-lead-act="target" title="My Targets" aria-pressed="${!!r.target}" aria-label="Add to My Targets">${r.target ? '★' : '☆'}</button>
         </div>
         ${

@@ -4113,3 +4113,19 @@ button.lead-flag-tag:hover {
     gap: 8px;
     overflow-wrap: anywhere;
 }
+
+/* ⚑ flag for outreach, beside the star */
+.lead-flagtop {
+    flex: 0 0 auto;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+    padding: 0 2px;
+    line-height: 1;
+    font-size: 20px;
+    color: var(--ad-rail-text);
+}
+.lead-flagtop:hover,
+.lead-flagtop.is-on {
+    color: var(--ad-orange);
+}
