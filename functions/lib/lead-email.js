@@ -42,7 +42,7 @@ const SIG_TEXT = [
     '',
     '',
     'SoundzGood',
-    'Sounds Good Team',
+    'SoundzGood Team',
     '0422 393 022',
     'www.soundzgood.com.au',
     '34a Williams St',
@@ -56,7 +56,7 @@ const withSig = (body) => String(body || '').replace(/\s+$/, '') + SIG_TEXT;
 const SIG_HTML =
     '<table cellpadding="0" cellspacing="0" border="0" style="font-family:\'Times New Roman\',Times,serif;color:#222222"><tbody><tr>' +
     '<td style="padding-right:10px;vertical-align:middle"><img src="https://www.soundzgood.com.au/data/images/logo.png" width="48" height="48" alt="SoundzGood" style="display:block;border:0"></td>' +
-    '<td style="padding-right:14px;vertical-align:middle;font-size:12px">SoundzGood<br><b style="font-size:14px">Sounds Good Team</b><br>0422 393 022<br><a href="https://www.soundzgood.com.au">www.soundzgood.com.au</a></td>' +
+    '<td style="padding-right:14px;vertical-align:middle;font-size:12px">SoundzGood<br><b style="font-size:14px">SoundzGood Team</b><br>0422 393 022<br><a href="https://www.soundzgood.com.au">www.soundzgood.com.au</a></td>' +
     '<td style="vertical-align:middle;font-size:12px">34a Williams St<br>Bowen, QLD 4805</td>' +
     '</tr></tbody></table>';
 const mailHtml = (body) => '<div>' + esc(String(body || '').replace(/\s+$/, '')).replace(/\r?\n/g, '<br>') + '</div><br><br>' + SIG_HTML;
