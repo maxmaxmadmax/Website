@@ -3564,8 +3564,12 @@ function wireLeadDetail() {
         } else if (what === 'ovall') {
             state.leadOvAll = true;
             redrawOverview();
-        } else if (what === 'unflag')
-            leadOutreachWrite(state.openLeadId, { outreachFlag: false }, 'Not this one - outreach flag removed').then(() => render());
+        } else if (what === 'flag' || what === 'unflag')
+            leadOutreachWrite(
+                state.openLeadId,
+                what === 'flag' ? { outreachFlag: true, flaggedAt: Date.now() } : { outreachFlag: false },
+                what === 'flag' ? 'Flagged for outreach' : 'Not this one - outreach flag removed'
+            ).then(() => render());
         else if (what === 'ics') leadIcsDownload(leadDraft, state.openLeadId);
         else if (what === 'won') {
             leadDraft.stage = 'won';
