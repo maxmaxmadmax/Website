@@ -49,29 +49,25 @@ const SIG = {
     street: '34a Williams St',
     town: 'Bowen, QLD 4805'
 };
-const SIG_TEXT = ['', '--', SIG.brand, SIG.team, SIG.phone, SIG.web, `${SIG.street}, ${SIG.town}`].join('\n');
-const SIG_HTML = `
-<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin-top:18px;border-collapse:collapse;font-family:Georgia,'Times New Roman',serif;color:#111111;">
-  <tr>
-    <td style="padding:0 14px 0 0;vertical-align:middle;"><img src="${SIG.logo}" width="64" height="64" alt="SoundzGood" style="display:block;border:0;width:64px;height:64px;"></td>
-    <td style="padding:0 18px 0 0;vertical-align:middle;font-size:12px;line-height:1.5;">
-      <div>${SIG.brand}</div>
-      <div style="font-size:16px;font-weight:bold;">${SIG.team}</div>
-      <div><a href="tel:+61422393022" style="color:#111111;text-decoration:none;">${SIG.phone}</a></div>
-      <div><a href="https://${SIG.web}" style="color:#1a0dab;">${SIG.web}</a></div>
-    </td>
-    <td style="vertical-align:middle;font-size:12px;line-height:1.5;">
-      <div>${SIG.street}</div>
-      <div>${SIG.town}</div>
-    </td>
-  </tr>
-</table>`;
+const SIG_TEXT = ['', '', SIG.brand, SIG.team, SIG.phone, SIG.web, SIG.street, SIG.town].join('\n');
+/*  Small and tight, like a Gmail signature: serif, logo on the left, two little columns. */
+const SIG_HTML =
+    `<table cellpadding="0" cellspacing="0" border="0" style="font-family:'Times New Roman',Times,serif;color:#222222"><tbody><tr>` +
+    `<td style="padding-right:10px;vertical-align:middle"><img src="${SIG.logo}" width="48" height="48" alt="SoundzGood" style="display:block;border:0"></td>` +
+    `<td style="padding-right:14px;vertical-align:middle;font-size:12px">${SIG.brand}<br><b style="font-size:14px">${SIG.team}</b><br>${SIG.phone}<br><a href="https://${SIG.web}">${SIG.web}</a></td>` +
+    `<td style="vertical-align:middle;font-size:12px">${SIG.street}<br>${SIG.town}</td>` +
+    `</tr></tbody></table>`;
 
-/*  The message as HTML: the typed text as-is (line breaks kept), then the signature. Light only, so phones
-    in dark mode don't turn it murky (same as the other emails).                                          */
+/*  THE MESSAGE, THE WAY GMAIL WRITES IT: one <div> per line, an empty <div><br></div> for a blank line, no
+    fonts or sizes set (the reader's mail app uses its normal one), then the signature in Gmail's own wrapper.
+    So it looks like Max typed it in Gmail - not a designed / bulk email.                                    */
 function leadHtml(body) {
-    return `<!doctype html><html><head><meta charset="utf-8"><meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light only"><style>:root{color-scheme:light only}</style></head>
-<body style="margin:0;padding:0;background:#ffffff;"><div style="white-space:pre-wrap;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.5;color:#111111;">${esc(body)}</div>${SIG_HTML}</body></html>`;
+    const lines = String(body || '')
+        .replace(/\r\n/g, '\n')
+        .split('\n')
+        .map((l) => (l.trim() ? `<div>${esc(l)}</div>` : '<div><br></div>'))
+        .join('');
+    return `<div dir="ltr">${lines}<br clear="all"><div><br></div><div dir="ltr" class="gmail_signature" data-smartmail="gmail_signature">${SIG_HTML}</div></div>`;
 }
 
 /*  Send one outreach email. Returns { sent, reason?, error? }. */
