@@ -2809,11 +2809,39 @@ function leadOtherContactsHtml(r) {
 }
 
 /* ---- history: the timeline ---- */
+/*  WHERE IT CAME FROM, on top of History: who found it (Findo, Tell, the
+    Grok list, by hand), when, the page it was found on, and Phil's check.
+    The source link can be fixed right here.                              */
+function leadSourceHtml(r) {
+    const by =
+        r.foundBy || (/grok/i.test(r.importBatch || '') ? 'the Grok research list' : '') || LEAD_SOURCES[r.source] || 'Added by hand';
+    const atMs = Number(r.createdAt) || Date.parse(String(r.foundAt || '').slice(0, 10)) || 0;
+    const at = atMs ? fmtLeadDate(new Date(atMs).toISOString().slice(0, 10)) : '';
+    const url = leadSafeUrl(r.sourceUrl);
+    const srcOpt = (v) => `<option value="${v}"${(r.source || 'manual') === v ? ' selected' : ''}>${LEAD_SOURCES[v]}</option>`;
+    return `
+    <div class="lead-src">
+      <p class="lead-src-h">Where it came from</p>
+      <p>Found by <strong>${esc(by)}</strong>${at ? ' · ' + esc(at) : ''}</p>
+      ${url ? `<p>Found on <a href="${attr(url.href)}" target="_blank" rel="noopener noreferrer">${esc(url.hostname.replace(/^www\./, ''))}</a></p>` : ''}
+      ${leadFreshHtml(r)}
+      <details class="lead-src-edit">
+        <summary>Change source</summary>
+        <div class="inv-fgrid">
+          <label class="ad-field"><span>Source</span>
+            <select class="ad-select" data-lf="source">${Object.keys(LEAD_SOURCES).map(srcOpt).join('')}</select></label>
+          <label class="ad-field"><span>Source link</span>
+            <input class="ad-input" data-lf="sourceUrl" value="${attr(r.sourceUrl || '')}" placeholder="Where it was found"></label>
+        </div>
+      </details>
+    </div>`;
+}
+
 function leadHistoryHtml(r) {
     const items = leadTimeline(r);
-    if (!items.length) return leadFreshHtml(r) + '<p class="lead-ov-empty">Nothing recorded yet.</p>';
+    if (!items.length) return leadSourceHtml(r) + '<p class="lead-ov-empty">Nothing recorded yet.</p>';
     return (
-        leadFreshHtml(r) +
+        leadSourceHtml(r) +
         `<ol class="lead-tl">${items
             .map((h) => {
                 const d = new Date(h.at);
@@ -2997,7 +3025,6 @@ function leadDetailHtml() {
     const doc = isNew ? null : (state.leads || []).find((x) => x.id === state.openLeadId);
     const type = LEAD_TYPES[r.type] ? r.type : 'production';
     const typeOpt = (v) => `<option value="${v}"${type === v ? ' selected' : ''}>${LEAD_TYPES[v]}</option>`;
-    const srcOpt = (v) => `<option value="${v}"${r.source === v ? ' selected' : ''}>${LEAD_SOURCES[v]}</option>`;
     const stageOpt = (v) => `<option value="${v}"${r.stage === v ? ' selected' : ''}>${LEAD_STAGES[v]}</option>`;
     const quotes = (state.quoteDocs || []).filter((q) => q && q.number);
     const qOpt = (q) =>
@@ -3161,12 +3188,7 @@ function leadDetailHtml() {
       ${leadResearchHtml(doc)}
       <label class="ad-field"><span>Your notes</span>
         <textarea class="ad-input lead-notes" rows="6" data-lf="notes" placeholder="Anything worth remembering...">${esc(r.notes)}</textarea></label>
-      <div class="inv-fgrid lead-notes-src">
-        <label class="ad-field"><span>Source</span>
-          <select class="ad-select" data-lf="source">${srcOpt('manual')}${srcOpt('auto')}${srcOpt('website')}${srcOpt('directory')}</select></label>
-        <label class="ad-field"><span>Source link</span>
-          <input class="ad-input" data-lf="sourceUrl" value="${attr(r.sourceUrl)}" placeholder="Where you found it"></label>
-      </div>`;
+`;
 
     return `
     <aside class="inv-detail lead-detail" aria-label="Lead details">

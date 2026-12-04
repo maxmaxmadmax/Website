@@ -3973,3 +3973,29 @@ button.lead-flag-tag:hover {
     font-size: 0.75rem;
     color: var(--ad-faint);
 }
+
+/* History: where the lead came from */
+.lead-src {
+    display: grid;
+    gap: 4px;
+    margin-bottom: 14px;
+    padding: 10px 12px;
+    border: 1px solid var(--ad-line);
+    border-radius: 10px;
+    font-size: 0.85rem;
+}
+.lead-src p {
+    margin: 0;
+}
+.lead-src-h {
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--ad-muted);
+}
+.lead-src-edit summary {
+    cursor: pointer;
+    font-size: 0.78rem;
+    color: var(--ad-muted);
+}
