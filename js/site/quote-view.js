@@ -24,9 +24,9 @@
 
 /* ---------- 1  Setup ---------- */
 
-import { TERMS, TERMS_INTRO, termBodyHtml } from './terms-data.js?v=934';
-import { DJ_TERMS, DJ_TERMS_INTRO } from './dj-terms-data.js?v=934'; // DJ / entertainment quotes
-import { firebaseConfig, functionsRegion, isFirebaseConfigured } from './firebase-config.js?v=934';
+import { TERMS, TERMS_INTRO, termBodyHtml } from './terms-data.js?v=935';
+import { DJ_TERMS, DJ_TERMS_INTRO } from './dj-terms-data.js?v=935'; // DJ / entertainment quotes
+import { firebaseConfig, functionsRegion, isFirebaseConfigured } from './firebase-config.js?v=935';
 
 const SDK = 'https://www.gstatic.com/firebasejs/10.14.1';
 

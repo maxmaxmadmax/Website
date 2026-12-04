@@ -1081,7 +1081,7 @@ function leadFreshHtml(r) {
         txt = 'Phil checked ' + fmtLeadDate(at) + (/ago|Today|Yesterday/.test(rel) ? ' · ' + rel.toLowerCase() : '');
     }
     const mine = (r.history || []).reduce((m, e) => Math.max(m, Number(e && e.at) || 0), 0);
-    const you = mine ? ' · you updated ' + leadRelDay(new Date(mine).toISOString().slice(0, 10)).toLowerCase() : '';
+    const you = mine ? ' · you updated ' + leadRelDay(new Date(mine).toLocaleDateString('en-CA')).toLowerCase() : '';
     return `<p class="lead-fresh ${cls}"><span aria-hidden="true">🔍</span> ${esc(txt + you)}</p>`;
 }
 
@@ -1092,7 +1092,7 @@ function leadUpdatedHtml(r) {
     const phil = Date.parse(String(r.enrichedAt || '').slice(0, 10)) || 0;
     const t = Math.max(Number(r.updatedAt) || 0, hist, phil);
     if (!t) return '';
-    const iso = new Date(t).toISOString().slice(0, 10);
+    const iso = new Date(t).toLocaleDateString('en-CA');
     const rel = leadRelDay(iso);
     return `<p class="lead-updated">Last updated ${esc(/ago|Today|Yesterday/.test(rel) ? rel.toLowerCase() : fmtLeadDate(iso))}</p>`;
 }
@@ -2816,7 +2816,7 @@ function leadSourceHtml(r) {
     const by =
         r.foundBy || (/grok/i.test(r.importBatch || '') ? 'the Grok research list' : '') || LEAD_SOURCES[r.source] || 'Added by hand';
     const atMs = Number(r.createdAt) || Date.parse(String(r.foundAt || '').slice(0, 10)) || 0;
-    const at = atMs ? fmtLeadDate(new Date(atMs).toISOString().slice(0, 10)) : '';
+    const at = atMs ? fmtLeadDate(new Date(atMs).toLocaleDateString('en-CA')) : '';
     const url = leadSafeUrl(r.sourceUrl);
     const srcOpt = (v) => `<option value="${v}"${(r.source || 'manual') === v ? ' selected' : ''}>${LEAD_SOURCES[v]}</option>`;
     return `
