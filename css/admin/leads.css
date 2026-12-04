@@ -3907,13 +3907,6 @@ button.lead-flag-tag:hover {
     filter: brightness(0.95);
 }
 
-/* Overview: Edit -> the Details tab */
-.lead-ov-edit {
-    display: flex;
-    justify-content: flex-end;
-    margin-bottom: 6px;
-}
-
 /* Details: upload a photo */
 .lead-photo-row {
     display: flex;
@@ -3935,18 +3928,41 @@ button.lead-flag-tag:hover {
     font-size: 0.8rem;
 }
 
-/* Overview edit in place */
-.lead-ov-editing dd {
+/* Overview: tap a line to edit it */
+.lead-ov-row.is-tap {
+    cursor: pointer;
+    border-radius: 8px;
+}
+.lead-ov-row.is-tap:hover,
+.lead-ov-row.is-tap:focus-visible {
+    background: var(--ad-orange-soft);
+    outline: none;
+}
+.lead-ov-row.is-tap:hover dd::after {
+    content: ' ✎';
+    color: var(--ad-faint);
+}
+.lead-ov-add {
+    color: var(--ad-faint);
+}
+.lead-ov-row.is-editing dd {
     display: grid;
     gap: 6px;
 }
-.lead-ov-editing .ad-input,
-.lead-ov-editing .ad-select {
+.lead-ov-row.is-editing .ad-input,
+.lead-ov-row.is-editing .ad-select {
     width: 100%;
     font-size: 0.88rem;
 }
-.lead-ov-edit-acts {
-    display: flex;
-    gap: 8px;
-    margin-top: 10px;
+.lead-ov-f {
+    display: grid;
+    gap: 3px;
+}
+.lead-ov-f > span {
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--ad-muted);
+}
+.lead-ov-more {
+    margin-top: 8px;
 }

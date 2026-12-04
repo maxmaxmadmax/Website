@@ -1005,6 +1005,33 @@ function leadLinks(r) {
     return out;
 }
 
+/*  The socials field split into one box each: the first Facebook /
+    Instagram / TikTok / YouTube link, everything else under Other.       */
+const LEAD_SOCIAL_BOXES = [
+    ['facebook', 'Facebook', 'https://facebook.com/…'],
+    ['instagram', 'Instagram', 'https://instagram.com/… or @handle'],
+    ['tiktok', 'TikTok', 'https://tiktok.com/@…'],
+    ['youtube', 'YouTube', 'https://youtube.com/…'],
+    ['other', 'Other links', 'Any other links, space between']
+];
+function leadSocialParts(r) {
+    const out = { facebook: '', instagram: '', tiktok: '', youtube: '', other: [] };
+    String(r.socials || '')
+        .split(/[\s,;|]+/)
+        .filter(Boolean)
+        .forEach((tok) => {
+            let kind = /^@[\w.]{2,}$/.test(tok) ? 'instagram' : '';
+            if (!kind && /\.[a-z]{2,}/i.test(tok)) {
+                const x = leadSafeUrl(tok);
+                kind = (x && leadSocialKind(x)) || '';
+            }
+            if (kind && kind in out && kind !== 'other' && !out[kind]) out[kind] = tok;
+            else out.other.push(tok);
+        });
+    out.other = out.other.join(' ');
+    return out;
+}
+
 function leadContactIconsHtml(r) {
     const ic = [];
     const phone = String(r.phone || '').trim();
@@ -2215,7 +2242,8 @@ function openLead(id, tab) {
     leadDraft = leadFromDoc(doc);
     state.openLeadId = id;
     state.leadTab = tab || 'overview';
-    state.leadOvEdit = false;
+    state.leadOvRow = ''; // the Overview line being edited
+    state.leadOvAll = false; // show the empty Overview lines too
     return true;
 }
 
@@ -2534,43 +2562,69 @@ function leadAbout(r, doc) {
     worth chasing, and what would we supply?" in this order - what it is,
     when, where, how big, what they'd need, who does it now, money, last
     year, why it fits. A line only shows when we know it. The contact, km,
-    next step and actions sit above it (leadSurfaceHtml).                 */
-/*  EDIT IN PLACE: the same Overview lines as boxes to type in. Save = the
-    lead's normal Save; Cancel = back to reading, edits dropped.          */
-function leadOverviewEditHtml(r) {
-    const inp = (k, ph) => `<input class="ad-input" data-lf="${k}" value="${attr(r[k] || '')}" placeholder="${attr(ph || '')}">`;
-    const row = (label, html) => `<div class="lead-ov-row is-edit"><dt>${label}</dt><dd>${html}</dd></div>`;
-    const est = r.estValueCents ? r.estValueCents / 100 : '';
-    const pw = [
-        ['', 'Power —'],
-        ['mains', 'Mains power on site'],
-        ['generator', 'Generator needed'],
-        ['unknown', 'Unknown']
-    ]
-        .map(([v, l]) => `<option value="${v}"${(r.power || '') === v ? ' selected' : ''}>${l}</option>`)
-        .join('');
-    return `
-    <dl class="lead-ov-list lead-ov-editing">
-      ${row('What it is', `<textarea class="ad-input" data-lf="summary" rows="3" placeholder="One or two plain sentences">${esc(r.summary || leadAbout(r) || '')}</textarea>`)}
-      ${row('When', `<input class="ad-input" type="date" data-lf="eventDate" value="${attr(r.eventDate || '')}">${inp('dateText', 'Date as listed, e.g. TBC Mar 2027')}${inp('startTime', 'Start time(s)')}`)}
-      ${row('Runs', inp('recurrence', 'e.g. Mid-March, every year'))}
-      ${row('Where', `${inp('venue', 'Venue')}${inp('town', 'Town')}${inp('venueSetup', 'Setup, e.g. outdoor showground')}<select class="ad-select" data-lf="power">${pw}</select>`)}
-      ${row('How big', inp('crowd', 'e.g. ~3,000'))}
-      ${row("They'd need", inp('needs', 'e.g. PA / stage / lighting / MC'))}
-      ${row('Who does it now', inp('incumbent', 'Current supplier'))}
-      ${row('Money', `<input class="ad-input" type="number" min="0" step="100" data-lf="estValue" value="${attr(est)}" placeholder="Estimated value $">${inp('budget', 'Budget signals')}`)}
-      ${row('Last year', inp('lastEdition', 'e.g. Sat 11 Oct 2025 · ~2,800 people'))}
-      ${row('Past acts', inp('liveMusic', 'Bands / DJs who played before'))}
-      ${row('Why it fits', inp('whyFit', 'Why it suits us'))}
-    </dl>
-    <div class="lead-ov-edit-acts">
-      <button type="button" class="lead-cta" data-lead-act="ovsave">Save</button>
-      <button type="button" class="lead-act" data-lead-act="ovcancel">Cancel</button>
-    </div>`;
+    next step and actions sit above it (leadSurfaceHtml).
+    TAP A LINE TO EDIT IT (Max, 4 Dec 2026): just that line turns into its
+    box(es), with Save / Cancel under it. "+ Add missing details" shows the
+    empty lines so they can be filled in too.                             */
+const LEAD_OV_ROWS = [
+    ['about', 'What it is', [['summary', '', 'area', 'One or two plain sentences']]],
+    [
+        'when',
+        'When',
+        [
+            ['eventDate', 'Exact date', 'date'],
+            ['dateText', 'Date as listed', '', 'e.g. TBC Mar 2027'],
+            ['startTime', 'Start time', '', 'e.g. Gates 5pm']
+        ]
+    ],
+    ['runs', 'Runs', [['recurrence', '', '', 'e.g. Mid-March, every year']]],
+    [
+        'where',
+        'Where',
+        [
+            ['venue', 'Venue'],
+            ['town', 'Town'],
+            ['venueSetup', 'Setup', '', 'e.g. outdoor showground'],
+            ['power', 'Power', 'power']
+        ]
+    ],
+    ['big', 'How big', [['crowd', '', '', 'e.g. ~3,000']]],
+    ['need', "They'd need", [['needs', '', '', 'e.g. PA / stage / lighting / MC']]],
+    ['who', 'Who does it now', [['incumbent', '', '', 'Current supplier']]],
+    [
+        'money',
+        'Money',
+        [
+            ['estValue', 'Estimated value $', 'money'],
+            ['budget', 'Budget signals']
+        ]
+    ],
+    ['last', 'Last year', [['lastEdition', '', '', 'e.g. Sat 11 Oct 2025 · ~2,800 people']]],
+    ['acts', 'Past acts', [['liveMusic', '', '', 'Bands / DJs who played before']]],
+    ['why', 'Why it fits', [['whyFit', '', '', 'Why it suits us']]]
+];
+
+/*  One line's box(es). Save / Cancel sit in the panel's sticky bottom bar. */
+function leadOvFieldsHtml(r, doc, fields) {
+    const box = ([k, label, kind, ph]) => {
+        let el;
+        if (kind === 'area')
+            el = `<textarea class="ad-input" data-lf="${k}" rows="3" placeholder="${attr(ph || '')}">${esc(r[k] || leadAbout(r, doc) || '')}</textarea>`;
+        else if (kind === 'date')
+            el = `<input class="ad-input" type="date" data-lf="${k}" value="${attr(String(r[k] || '').slice(0, 10))}">`;
+        else if (kind === 'money')
+            el = `<input class="ad-input" type="number" min="0" step="100" data-lf="${k}" value="${attr(r.estValueCents ? r.estValueCents / 100 : '')}" placeholder="e.g. 5000">`;
+        else if (kind === 'power')
+            el = `<select class="ad-select" data-lf="${k}">${[['', '—'], ...Object.entries(LEAD_POWER)]
+                .map(([v, l]) => `<option value="${v}"${(r[k] || '') === v ? ' selected' : ''}>${esc(l)}</option>`)
+                .join('')}</select>`;
+        else el = `<input class="ad-input" data-lf="${k}" value="${attr(r[k] || '')}" placeholder="${attr(ph || '')}">`;
+        return label ? `<label class="lead-ov-f"><span>${label}</span>${el}</label>` : el;
+    };
+    return fields.map(box).join('');
 }
 
 function leadOverviewHtml(r, doc) {
-    if (state.leadOvEdit) return leadOverviewEditHtml(r);
     const v = leadValue(r);
     const about = leadAbout(r, doc);
     const exact = leadHasExactDate(r) ? fmtLeadDate(r.eventDate.slice(0, 10)) : '';
@@ -2584,27 +2638,36 @@ function leadOverviewHtml(r, doc) {
         .filter(Boolean)
         .join(' · ');
     const why = [r.whyFit, r.pitch].map((x) => String(x || '').trim()).filter(Boolean);
-    const rows = [
-        ['What it is', about],
-        ['When', when],
-        ['Runs', r.recurrence],
-        ['Where', where],
-        ['How big', r.crowd],
-        ["They'd need", r.needs],
-        ['Who does it now', /soundzgood/i.test(r.incumbent || '') ? 'Us — ' + r.incumbent : r.incumbent],
-        ['Money', money],
-        ['Last year', r.lastEdition],
-        ['Past acts', r.liveMusic], // who played in past years (Phil)
-        ['Why it fits', why.join(' ')]
-    ]
-        .map(([k, val]) => [k, String(val || '').trim()])
-        .filter(([, val]) => val)
-        .map(([k, val]) => `<div class="lead-ov-row"><dt>${k}</dt><dd>${esc(val)}</dd></div>`)
-        .join('');
+    const shown = {
+        about,
+        when,
+        runs: r.recurrence,
+        where,
+        big: r.crowd,
+        need: r.needs,
+        who: /soundzgood/i.test(r.incumbent || '') ? 'Us — ' + r.incumbent : r.incumbent,
+        money,
+        last: r.lastEdition,
+        acts: r.liveMusic, // who played in past years (Phil)
+        why: why.join(' ')
+    };
+    let empty = 0;
+    const rows = LEAD_OV_ROWS.map(([key, label, fields]) => {
+        const val = String(shown[key] || '').trim();
+        if (state.leadOvRow === key)
+            return `<div class="lead-ov-row is-editing"><dt>${label}</dt><dd>${leadOvFieldsHtml(r, doc, fields)}</dd></div>`;
+        if (!val) empty++;
+        if (!val && !state.leadOvAll) return '';
+        return `<div class="lead-ov-row is-tap" data-ov-row="${key}" tabindex="0" role="button" title="Tap to edit"><dt>${label}</dt><dd>${val ? esc(val) : '<span class="lead-ov-add">＋ Add</span>'}</dd></div>`;
+    }).join('');
+    const addAll =
+        empty && !state.leadOvAll
+            ? `<button type="button" class="lead-cal-link lead-ov-more" data-lead-act="ovall">＋ Add missing details (${empty})</button>`
+            : '';
 
     return `
-    <div class="lead-ov-edit"><button type="button" class="lead-act" data-lead-act="ovedit">✎ Edit</button></div>
-    ${rows ? `<dl class="lead-ov-list">${rows}</dl>` : '<p class="lead-ov-empty">Nothing known about this event yet — add it under Details.</p>'}
+    ${rows ? `<dl class="lead-ov-list">${rows}</dl>` : ''}
+    ${addAll}
     ${leadTipsHtml(doc || r)}
     ${leadFreshHtml(doc || r)}`;
 }
@@ -3066,8 +3129,13 @@ function leadDetailHtml() {
           <input class="ad-input" type="email" data-lf="email" value="${attr(r.email)}" placeholder="name@example.com"></label>
         <label class="ad-field inv-span2"><span>Website</span>
           <input class="ad-input" data-lf="website" value="${attr(r.website)}" placeholder="https://"></label>
-        <label class="ad-field inv-span2"><span>Social media</span>
-          <input class="ad-input" data-lf="socials" value="${attr(r.socials)}" placeholder="Facebook / Instagram links, or @handle"></label>
+        ${(() => {
+            const sp = leadSocialParts(r);
+            return LEAD_SOCIAL_BOXES.map(
+                ([k, label, ph]) => `<label class="ad-field inv-span2"><span>${label}</span>
+          <input class="ad-input" data-soc="${k}" value="${attr(sp[k])}" placeholder="${attr(ph)}"></label>`
+            ).join('');
+        })()}
       </div>
       <h4 class="lead-sub">Other contacts</h4>
       <div id="lead-oc-list">${leadOtherContactsHtml(r)}</div>
@@ -3139,6 +3207,7 @@ function leadDetailHtml() {
 
       <footer class="inv-detail-foot"${isNew ? '' : ' hidden'}>
         <span class="ad-quote-msg" id="lead-msg"></span>
+        ${isNew ? '' : '<button type="button" class="ad-btn" id="lead-cancel">Cancel</button>'}
         <button type="button" class="ad-btn ad-btn-primary" id="lead-save">${isNew ? 'Add lead' : 'Save changes'}</button>
       </footer>
     </aside>`;
@@ -3171,6 +3240,10 @@ function wireLeadDetail() {
         }
         panel.scrollTop = 0;
     };
+    const redrawOverview = () => {
+        const ov = panel.querySelector('[data-lead-pane="overview"]');
+        if (ov) ov.innerHTML = leadOverviewHtml(leadDraft, doc);
+    };
     const contactsTabLabel = () => {
         const t = panel.querySelector('.ad-linetab[data-lead-tab="contacts"]');
         const n = leadContactCount(leadDraft);
@@ -3184,7 +3257,14 @@ function wireLeadDetail() {
     };
     panel.addEventListener('input', (e) => {
         const t = e.target;
-        if (t.dataset.lf || t.dataset.lcI != null) showSave();
+        if (t.dataset.lf || t.dataset.lcI != null || t.dataset.soc) showSave();
+        if (t.dataset.soc) {
+            leadDraft.socials = [...panel.querySelectorAll('[data-soc]')]
+                .map((x) => x.value.trim())
+                .filter(Boolean)
+                .join(' ');
+            return;
+        }
         if (t.dataset.lcI != null) {
             const c = leadDraft.contacts[Number(t.dataset.lcI)];
             if (c) c[t.dataset.lcF] = t.value;
@@ -3220,6 +3300,20 @@ function wireLeadDetail() {
 
     // keyboard: Enter / Space on a Fit bar sets it
     panel.addEventListener('keydown', (e) => {
+        const row = e.target.closest('[data-ov-row]');
+        if (row && (e.key === 'Enter' || e.key === ' ')) {
+            e.preventDefault();
+            row.click();
+            return;
+        }
+        if (e.target.closest('.lead-ov-row.is-editing')) {
+            if (e.key === 'Escape') document.getElementById('lead-cancel').click();
+            else if (e.key === 'Enter' && e.target.tagName === 'INPUT') {
+                e.preventDefault();
+                document.getElementById('lead-save').click();
+            }
+            return;
+        }
         const el = e.target.closest('.lead-fitr.is-edit [data-fit]');
         if (el && (e.key === 'Enter' || e.key === ' ')) {
             e.preventDefault();
@@ -3241,6 +3335,15 @@ function wireLeadDetail() {
             if (holder) holder.outerHTML = leadFitRater(leadDraft.rating, true, '');
             return;
         }
+        const ovRow = e.target.closest('[data-ov-row]');
+        if (ovRow && !e.target.closest('a')) {
+            state.leadOvRow = ovRow.getAttribute('data-ov-row');
+            redrawOverview();
+            showSave();
+            const first = panel.querySelector('.lead-ov-row.is-editing .ad-input, .lead-ov-row.is-editing .ad-select');
+            if (first) first.focus();
+            return;
+        }
         const tabBtn = e.target.closest('[data-lead-tab]');
         if (tabBtn) {
             showTab(tabBtn.getAttribute('data-lead-tab'));
@@ -3255,14 +3358,9 @@ function wireLeadDetail() {
         const what = act.getAttribute('data-lead-act');
         if (what !== 'more' && menu) menu.classList.remove('is-open');
         if (what === 'email') openLeadCompose();
-        else if (what === 'ovedit' || what === 'ovcancel') {
-            state.leadOvEdit = what === 'ovedit';
-            if (what === 'ovcancel') leadDraft = leadFromDoc(doc); // drop the edits
-            const ov = panel.querySelector('[data-lead-pane="overview"]');
-            if (ov) ov.innerHTML = leadOverviewHtml(leadDraft, doc);
-        } else if (what === 'ovsave') {
-            state.leadOvEdit = false;
-            saveLead(act);
+        else if (what === 'ovall') {
+            state.leadOvAll = true;
+            redrawOverview();
         } else if (what === 'unflag')
             leadOutreachWrite(state.openLeadId, { outreachFlag: false }, 'Not this one - outreach flag removed').then(() => render());
         else if (what === 'ics') leadIcsDownload(leadDraft, state.openLeadId);
@@ -3297,7 +3395,19 @@ function wireLeadDetail() {
     });
 
     const save = document.getElementById('lead-save');
-    if (save) save.addEventListener('click', () => saveLead(save));
+    if (save)
+        save.addEventListener('click', () => {
+            state.leadOvRow = '';
+            saveLead(save);
+        });
+    // CANCEL: drop every unsaved edit, back to reading
+    const cancel = document.getElementById('lead-cancel');
+    if (cancel)
+        cancel.addEventListener('click', () => {
+            state.leadOvRow = '';
+            leadDraft = leadFromDoc(doc);
+            render();
+        });
 }
 
 function leadClean(r) {
