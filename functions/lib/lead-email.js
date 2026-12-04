@@ -50,9 +50,20 @@ const SIG_TEXT = [
 ].join('\n');
 const withSig = (body) => String(body || '').replace(/\s+$/, '') + SIG_TEXT;
 
-/*  Preview only (Messages page): the message as the reader sees plain text. */
+/*  SIGNATURE LOOKS LIKE MAX'S GMAIL ONE (Max, 4 Dec 2026: "without changing anything else"): logo on the left,
+    serif text, the address on the right. Only the signature has styles - the message above it has none, so
+    the mail app shows it in its normal font, the same as the plain-text email.                            */
+const SIG_HTML =
+    '<table cellpadding="0" cellspacing="0" border="0" style="font-family:\'Times New Roman\',Times,serif;color:#222222"><tbody><tr>' +
+    '<td style="padding-right:10px;vertical-align:middle"><img src="https://www.soundzgood.com.au/data/images/logo.png" width="48" height="48" alt="SoundzGood" style="display:block;border:0"></td>' +
+    '<td style="padding-right:14px;vertical-align:middle;font-size:12px">SoundzGood<br><b style="font-size:14px">Sounds Good Team</b><br>0422 393 022<br><a href="https://www.soundzgood.com.au">www.soundzgood.com.au</a></td>' +
+    '<td style="vertical-align:middle;font-size:12px">34a Williams St<br>Bowen, QLD 4805</td>' +
+    '</tr></tbody></table>';
+const mailHtml = (body) => '<div>' + esc(String(body || '').replace(/\s+$/, '')).replace(/\r?\n/g, '<br>') + '</div><br><br>' + SIG_HTML;
+
+/*  Preview only (Messages page): the message as the reader sees it. */
 function leadHtml(body) {
-    return '<div style="white-space:pre-wrap;font-family:Arial,Helvetica,sans-serif;font-size:14px;">' + esc(withSig(body)) + '</div>';
+    return mailHtml(body);
 }
 
 /*  Send one outreach email. Returns { sent, reason?, error? }. */
@@ -71,7 +82,8 @@ async function sendLeadEmail({ to, subject, body }) {
             to,
             replyTo: OFFICE,
             subject: subject || 'SoundzGood Whitsundays',
-            text: withSig(body) // plain text only - no html, so no theming
+            text: withSig(body), // plain-text copy (signature as lines)
+            html: mailHtml(body) // the message unstyled + Max's signature
         });
         return { sent: true };
     } catch (err) {
