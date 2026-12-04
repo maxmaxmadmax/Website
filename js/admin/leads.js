@@ -97,12 +97,8 @@ function blankLead(type) {
         summary: '',
         liveMusic: '',
         pitch: '',
-        // the act, from Phil (Max, 4 Dec 2026)
-        artistName: '',
-        artistInfo: '',
-        artistFollowing: '',
-        artistUrl: '',
-        artistImage: ''
+        // the acts, from Phil (Max, 4 Dec 2026): [{ name, info, following, url, image, bio }]
+        artists: []
     };
 }
 
@@ -2265,6 +2261,7 @@ function openLead(id, tab) {
     state.leadTab = tab || 'overview';
     state.leadOvRow = ''; // the Overview line being edited
     state.leadOvAll = false; // show the empty Overview lines too
+    state.leadArtistOpen = -1; // the artist card that's open
     return true;
 }
 
@@ -2519,6 +2516,7 @@ function leadFromDoc(doc) {
         if (doc[k] != null) b[k] = doc[k];
     });
     b.rating = Math.max(0, Math.min(5, Math.round(doc.rating || 0)));
+    b.artists = (Array.isArray(doc.artists) ? doc.artists : []).map((a) => ({ ...a })); // a copy, so Cancel drops edits
     b.stage = LEAD_STAGES[doc.stage] ? doc.stage : 'new';
     b.source = LEAD_SOURCES[doc.source] ? doc.source : 'manual';
     b.estValueCents = Math.max(0, Math.round(doc.estValueCents || 0));
@@ -2598,16 +2596,6 @@ const LEAD_OV_ROWS = [
             ['startTime', 'Start time', '', 'e.g. Gates 5pm']
         ]
     ],
-    [
-        'artist',
-        'Artist',
-        [
-            ['artistName', 'Name'],
-            ['artistInfo', 'Genre · from', '', 'e.g. Country · from Gympie QLD'],
-            ['artistFollowing', 'Following', '', 'e.g. 52k Spotify monthly listeners'],
-            ['artistUrl', 'Link', '', 'Their site or Spotify']
-        ]
-    ],
     ['runs', 'Runs', [['recurrence', '', '', 'e.g. Mid-March, every year']]],
     [
         'where',
@@ -2680,7 +2668,6 @@ function leadOverviewHtml(r, doc) {
         money,
         last: r.lastEdition,
         acts: r.liveMusic, // who played in past years (Phil)
-        artist: [r.artistName, r.artistInfo, r.artistFollowing].filter((x) => String(x || '').trim()).join(' · '),
         why: why.join(' ')
     };
     let empty = 0;
@@ -2690,16 +2677,7 @@ function leadOverviewHtml(r, doc) {
             return `<div class="lead-ov-row is-editing"><dt>${label}</dt><dd>${leadOvFieldsHtml(r, doc, fields)}</dd></div>`;
         if (!val) empty++;
         if (!val && !state.leadOvAll) return '';
-        // the artist: photo + name · genre · following + their link
-        let html = val ? esc(val) : '<span class="lead-ov-add">＋ Add</span>';
-        if (key === 'artist' && val) {
-            const u = leadSafeUrl(r.artistUrl);
-            const img = /^https:\/\//i.test(r.artistImage || '')
-                ? `<img class="lead-ov-artimg" src="${attr(r.artistImage)}" alt="" loading="lazy">`
-                : '';
-            html = `<span class="lead-ov-artist">${img}<span>${esc(val)}${u ? ` · <a href="${attr(u.href)}" target="_blank" rel="noopener noreferrer">${esc(u.hostname.replace(/^(www|open)\./, ''))}</a>` : ''}</span></span>`;
-        }
-        return `<div class="lead-ov-row is-tap" data-ov-row="${key}" tabindex="0" role="button" title="Tap to edit"><dt>${label}</dt><dd>${html}</dd></div>`;
+        return `<div class="lead-ov-row is-tap" data-ov-row="${key}" tabindex="0" role="button" title="Tap to edit"><dt>${label}</dt><dd>${val ? esc(val) : '<span class="lead-ov-add">＋ Add</span>'}</dd></div>`;
     }).join('');
     const addAll =
         empty && !state.leadOvAll
@@ -2843,6 +2821,51 @@ function leadOtherContactsHtml(r) {
             )
             .join('') || '<p class="lead-ov-empty">No other contacts yet.</p>'
     );
+}
+
+/*  ARTISTS (Max, 4 Dec 2026): one profile card per act - photo, name,
+    genre · from. Click a card to open it: following, link, a short bio,
+    and the boxes to fix them. Phil fills these in; Save in the bottom bar. */
+function leadArtistsHtml(r) {
+    const list = Array.isArray(r.artists) ? r.artists : [];
+    const open = state.leadArtistOpen;
+    const cards = list
+        .map((a, i) => {
+            const u = leadSafeUrl(a.url);
+            const img = /^https:\/\//i.test(a.image || '')
+                ? `<img class="lead-ar-img" src="${attr(a.image)}" alt="" loading="lazy">`
+                : `<span class="lead-ar-img is-none" aria-hidden="true">${esc((a.name || '?').trim().charAt(0).toUpperCase())}</span>`;
+            const box = (f, label, ph, area) =>
+                `<label class="lead-ov-f"><span>${label}</span>${
+                    area
+                        ? `<textarea class="ad-input" rows="3" data-ar-i="${i}" data-ar-f="${f}" placeholder="${attr(ph || '')}">${esc(a[f] || '')}</textarea>`
+                        : `<input class="ad-input" data-ar-i="${i}" data-ar-f="${f}" value="${attr(a[f] || '')}" placeholder="${attr(ph || '')}">`
+                }</label>`;
+            return `
+      <div class="lead-ar${open === i ? ' is-open' : ''}">
+        <button type="button" class="lead-ar-head" data-ar-open="${i}" aria-expanded="${open === i}">
+          ${img}
+          <span class="lead-ar-txt"><strong>${esc(a.name || 'New artist')}</strong>${a.info ? `<span>${esc(a.info)}</span>` : ''}</span>
+          <span class="lead-ar-chev" aria-hidden="true">${open === i ? '▴' : '▾'}</span>
+        </button>
+        ${
+            open === i
+                ? `<div class="lead-ar-body">
+          ${a.following ? `<p><strong>Following:</strong> ${esc(a.following)}</p>` : ''}
+          ${u ? `<p><a href="${attr(u.href)}" target="_blank" rel="noopener noreferrer">${esc(u.hostname.replace(/^(www|open)\./, '') + (u.pathname.length > 1 ? u.pathname.slice(0, 30) : ''))}</a></p>` : ''}
+          ${a.bio ? `<p>${esc(a.bio)}</p>` : ''}
+          <details class="lead-ar-edit"${a.name ? '' : ' open'}><summary>✎ Edit</summary>
+            ${box('name', 'Name')}${box('info', 'Genre · from', 'e.g. Country · from Gympie QLD')}${box('following', 'Following', 'e.g. 52k Spotify monthly listeners')}${box('url', 'Link', 'Their site or Spotify')}${box('bio', 'About', 'One or two lines', true)}
+            <button type="button" class="lead-oc-rm" data-lead-act="rmartist" data-i="${i}">Remove artist</button>
+          </details>
+        </div>`
+                : ''
+        }
+      </div>`;
+        })
+        .join('');
+    return `${cards || '<p class="lead-ov-empty">No artists yet — Phil adds them when there is an act.</p>'}
+      <button type="button" class="lead-act lead-act-wide lead-oc-add" data-lead-act="addartist">＋ Add artist</button>`;
 }
 
 /* ---- history: the timeline ---- */
@@ -3104,6 +3127,7 @@ function leadDetailHtml() {
         : [
               ['overview', 'Overview'],
               ['details', 'Details'],
+              ['artists', `Artists${(r.artists || []).length ? ` (${r.artists.length})` : ''}`],
               ['contacts', `Contacts${nContacts ? ` (${nContacts})` : ''}`],
               ['history', 'History'],
               ['notes', 'Notes'],
@@ -3287,6 +3311,7 @@ function leadDetailHtml() {
 
       <div class="lead-panes">
         ${isNew ? '' : pane('overview', leadOverviewHtml(r, doc))}
+        ${isNew ? '' : pane('artists', leadArtistsHtml(r))}
         ${pane('details', details)}
         ${pane('contacts', contacts)}
         ${isNew ? '' : pane('history', leadHistoryHtml(doc || r))}
@@ -3333,6 +3358,13 @@ function wireLeadDetail() {
         const ov = panel.querySelector('[data-lead-pane="overview"]');
         if (ov) ov.innerHTML = leadOverviewHtml(leadDraft, doc);
     };
+    const redrawArtists = () => {
+        const p = panel.querySelector('[data-lead-pane="artists"]');
+        if (p) p.innerHTML = leadArtistsHtml(leadDraft);
+        const t = panel.querySelector('.ad-linetab[data-lead-tab="artists"]');
+        const n = (leadDraft.artists || []).length;
+        if (t) t.textContent = 'Artists' + (n ? ` (${n})` : '');
+    };
     const contactsTabLabel = () => {
         const t = panel.querySelector('.ad-linetab[data-lead-tab="contacts"]');
         const n = leadContactCount(leadDraft);
@@ -3346,7 +3378,12 @@ function wireLeadDetail() {
     };
     panel.addEventListener('input', (e) => {
         const t = e.target;
-        if (t.dataset.lf || t.dataset.lcI != null || t.dataset.soc) showSave();
+        if (t.dataset.lf || t.dataset.lcI != null || t.dataset.soc || t.dataset.arI != null) showSave();
+        if (t.dataset.arI != null) {
+            const a = (leadDraft.artists || [])[Number(t.dataset.arI)];
+            if (a) a[t.dataset.arF] = t.value;
+            return;
+        }
         if (t.dataset.soc) {
             leadDraft.socials = [...panel.querySelectorAll('[data-soc]')]
                 .map((x) => x.value.trim())
@@ -3424,6 +3461,13 @@ function wireLeadDetail() {
             if (holder) holder.outerHTML = leadFitRater(leadDraft.rating, true, '');
             return;
         }
+        const arOpen = e.target.closest('[data-ar-open]');
+        if (arOpen) {
+            const i = Number(arOpen.getAttribute('data-ar-open'));
+            state.leadArtistOpen = state.leadArtistOpen === i ? -1 : i;
+            redrawArtists();
+            return;
+        }
         const ovRow = e.target.closest('[data-ov-row]');
         if (ovRow && !e.target.closest('a')) {
             state.leadOvRow = ovRow.getAttribute('data-ov-row');
@@ -3447,7 +3491,18 @@ function wireLeadDetail() {
         const what = act.getAttribute('data-lead-act');
         if (what !== 'more' && menu) menu.classList.remove('is-open');
         if (what === 'email') openLeadCompose();
-        else if (what === 'ovall') {
+        else if (what === 'addartist' || what === 'rmartist') {
+            showSave();
+            leadDraft.artists = Array.isArray(leadDraft.artists) ? leadDraft.artists : [];
+            if (what === 'addartist') {
+                leadDraft.artists.push({ name: '', info: '', following: '', url: '', image: '', bio: '' });
+                state.leadArtistOpen = leadDraft.artists.length - 1;
+            } else {
+                leadDraft.artists.splice(Number(act.getAttribute('data-i')), 1);
+                state.leadArtistOpen = -1;
+            }
+            redrawArtists();
+        } else if (what === 'ovall') {
             state.leadOvAll = true;
             redrawOverview();
         } else if (what === 'unflag')
@@ -3551,11 +3606,17 @@ function leadClean(r) {
         lastEdition: s(r.lastEdition, 400),
         summary: s(r.summary, 1000),
         liveMusic: s(r.liveMusic, 600),
-        artistName: s(r.artistName, 120),
-        artistInfo: s(r.artistInfo, 200),
-        artistFollowing: s(r.artistFollowing, 200),
-        artistUrl: /^https?:\/\//i.test(s(r.artistUrl, 500)) ? s(r.artistUrl, 500) : '',
-        artistImage: /^https?:\/\//i.test(s(r.artistImage, 1000)) ? s(r.artistImage, 1000) : '',
+        artists: (Array.isArray(r.artists) ? r.artists : [])
+            .map((a) => ({
+                name: s(a.name, 120),
+                info: s(a.info, 200),
+                following: s(a.following, 200),
+                url: /^https?:\/\//i.test(s(a.url, 500)) ? s(a.url, 500) : '',
+                image: /^https:\/\//i.test(s(a.image, 1000)) ? s(a.image, 1000) : '',
+                bio: s(a.bio, 400)
+            }))
+            .filter((a) => a.name)
+            .slice(0, 12),
         venueSetup: s(r.venueSetup, 200),
         power: ['mains', 'generator', 'unknown'].includes(r.power) ? r.power : '',
         km: String(r.km == null ? '' : r.km).trim() === '' ? '' : Math.max(0, Math.round(Number(r.km) || 0)),

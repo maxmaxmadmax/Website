@@ -4017,16 +4017,70 @@ button.lead-flag-tag:hover {
     padding-left: 2px;
 }
 
-/* Overview: the artist */
-.lead-ov-artist {
-    display: flex;
-    gap: 10px;
-    align-items: center;
+/* Artists tab: profile cards that open */
+.lead-ar {
+    border: 1px solid var(--ad-line);
+    border-radius: 12px;
+    margin-bottom: 8px;
+    background: var(--ad-white);
 }
-.lead-ov-artimg {
-    width: 44px;
-    height: 44px;
+.lead-ar-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 10px 12px;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    text-align: left;
+    font: inherit;
+}
+.lead-ar-img {
+    width: 48px;
+    height: 48px;
     border-radius: 50%;
     object-fit: cover;
     flex: none;
+}
+.lead-ar-img.is-none {
+    display: grid;
+    place-items: center;
+    background: var(--ad-orange-soft);
+    color: var(--ad-orange);
+    font-weight: 800;
+}
+.lead-ar-txt {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+    flex: 1;
+}
+.lead-ar-txt span {
+    font-size: 0.8rem;
+    color: var(--ad-muted);
+}
+.lead-ar-chev {
+    color: var(--ad-faint);
+}
+.lead-ar-body {
+    display: grid;
+    gap: 6px;
+    padding: 0 12px 12px 72px;
+    font-size: 0.86rem;
+}
+.lead-ar-body p {
+    margin: 0;
+}
+.lead-ar-edit {
+    display: grid;
+    gap: 6px;
+}
+.lead-ar-edit summary {
+    cursor: pointer;
+    font-size: 0.8rem;
+    color: var(--ad-muted);
+}
+.lead-ar-edit .ad-input {
+    width: 100%;
 }

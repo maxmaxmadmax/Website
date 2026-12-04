@@ -122,6 +122,7 @@ const state = {
     leadCompose: null,
     leadTab: 'overview', // side-panel tab: overview / details / contacts / outreach / notes
     leadOvRow: '', // lead Overview: the line being edited ('' = reading)
+    leadArtistOpen: -1, // lead Artists tab: the open profile card
     leadOvAll: false, // lead Overview: show the empty lines too, to fill in
     leadChip: 'all', // quick-filter chip, All Leads by default (Max, 4 Dec 2026): all / followups / targets / high / medium / low / inplay / won / lost / needs
     leadRange: 'all', // Showing: all / next12 / next3 / month / nodate / past
