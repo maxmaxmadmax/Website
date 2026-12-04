@@ -3889,6 +3889,7 @@ function leadComposeHtml() {
         <footer class="lead-compose-foot">
           <button type="button" class="ad-btn" id="lc-cancel">Cancel</button>
           <button type="button" class="ad-btn" id="lc-copy">Copy wording</button>
+          <button type="button" class="ad-btn" id="lc-test" title="Send it to yourself first, to see how it looks">Send test to me</button>
           <button type="button" class="ad-btn" id="lc-save">Save draft</button>
           <button type="button" class="ad-btn ad-btn-primary" id="lc-send">Send email</button>
           <span class="ad-quote-msg" id="lc-msg"></span>
@@ -3956,6 +3957,28 @@ function wireLeadCompose() {
                 setMsg(msg, 'Copied - paste it into a text.', 'is-ok');
             } catch {
                 setMsg(msg, 'Could not copy - select the text and copy it.', 'is-bad');
+            }
+        });
+    // SEND TEST TO ME (Max, 4 Dec 2026): the email exactly as it will look, to the signed-in admin only -
+    // marked [TEST], and the lead isn't touched (no leadId: not stamped contacted, stays flagged)
+    const test = document.getElementById('lc-test');
+    if (test)
+        test.addEventListener('click', async () => {
+            const msg = document.getElementById('lc-msg');
+            const me = (fb.auth.currentUser && fb.auth.currentUser.email) || '';
+            const subject = (document.getElementById('lc-subject').value || '').trim();
+            const body = document.getElementById('lc-body').value || '';
+            if (!me) return setMsg(msg, 'Sign in again to send a test.', 'is-bad');
+            if (!subject || !body.trim()) return setMsg(msg, 'Add a subject and a message.', 'is-bad');
+            test.disabled = true;
+            setMsg(msg, 'Sending a test to ' + me + '…', '');
+            try {
+                await call('sendLeadEmail', { to: me, subject: '[TEST] ' + subject, body, leadId: '' });
+                setMsg(msg, 'Test sent to ' + me + ' - nothing went to the club.', 'is-ok');
+            } catch (err) {
+                setMsg(msg, (err && err.message) || 'Could not send the test.', 'is-bad');
+            } finally {
+                test.disabled = false;
             }
         });
 
