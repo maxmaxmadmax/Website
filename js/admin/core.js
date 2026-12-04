@@ -602,6 +602,11 @@ function showLoginError(message) {
    Chrome - login form, rail, event picker
    ------------------------------------------------------------------------- */
 function wireChrome() {
+    try {
+        if (localStorage.getItem('sgAdminKeep') === '0') document.getElementById('ad-remember').checked = false;
+    } catch {
+        /* private window - stays ticked */
+    }
     document.getElementById('ad-login').addEventListener('submit', async (ev) => {
         ev.preventDefault();
         showLoginError('');
@@ -611,6 +616,15 @@ function wireChrome() {
         btn.textContent = 'Signing in…';
 
         try {
+            // KEEP ME SIGNED IN (Max, 4 Dec 2026): ticked = stay signed in on this device until Log out;
+            // unticked = signed out when the browser closes. The choice is remembered for next time.
+            const keep = document.getElementById('ad-remember').checked;
+            try {
+                localStorage.setItem('sgAdminKeep', keep ? '1' : '0');
+            } catch {
+                /* private window - fine */
+            }
+            await fb.a.setPersistence(fb.auth, keep ? fb.a.browserLocalPersistence : fb.a.browserSessionPersistence);
             await fb.a.signInWithEmailAndPassword(
                 fb.auth,
                 document.getElementById('ad-email').value.trim(),

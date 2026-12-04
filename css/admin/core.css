@@ -1067,6 +1067,19 @@ body {
     color: var(--ad-muted);
     margin: 0 0 22px;
 }
+/* Keep me signed in */
+.ad-gate-card label.ad-remember {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 4px 0 14px;
+    font-weight: 500;
+    cursor: pointer;
+}
+.ad-gate-card label.ad-remember input {
+    width: auto;
+    margin: 0;
+}
 
 .ad-gate-card label {
     display: block;
