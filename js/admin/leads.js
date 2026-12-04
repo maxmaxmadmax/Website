@@ -1085,6 +1085,18 @@ function leadFreshHtml(r) {
     return `<p class="lead-fresh ${cls}"><span aria-hidden="true">🔍</span> ${esc(txt + you)}</p>`;
 }
 
+/*  "Last updated 3 Dec 2026" - the newest of any edit, Phil's check or a
+    history line. Quiet, at the foot of the Overview.                     */
+function leadUpdatedHtml(r) {
+    const hist = (r.history || []).reduce((m, e) => Math.max(m, Number(e && e.at) || 0), 0);
+    const phil = Date.parse(String(r.enrichedAt || '').slice(0, 10)) || 0;
+    const t = Math.max(Number(r.updatedAt) || 0, hist, phil);
+    if (!t) return '';
+    const iso = new Date(t).toISOString().slice(0, 10);
+    const rel = leadRelDay(iso);
+    return `<p class="lead-updated">Last updated ${esc(/ago|Today|Yesterday/.test(rel) ? rel.toLowerCase() : fmtLeadDate(iso))}</p>`;
+}
+
 function leadRelDay(iso) {
     if (!iso) return '';
     const d = new Date(String(iso).slice(0, 10) + 'T00:00:00');
@@ -2669,7 +2681,7 @@ function leadOverviewHtml(r, doc) {
     ${rows ? `<dl class="lead-ov-list">${rows}</dl>` : ''}
     ${addAll}
     ${leadTipsHtml(doc || r)}
-    ${leadFreshHtml(doc || r)}`;
+    ${leadUpdatedHtml(doc || r)}`;
 }
 
 /*  THE LEAD, SIMPLE (Max's keep / go deep, 3 Dec 2026): on top only what
@@ -2799,17 +2811,20 @@ function leadOtherContactsHtml(r) {
 /* ---- history: the timeline ---- */
 function leadHistoryHtml(r) {
     const items = leadTimeline(r);
-    if (!items.length) return '<p class="lead-ov-empty">Nothing recorded yet.</p>';
-    return `<ol class="lead-tl">${items
-        .map((h) => {
-            const d = new Date(h.at);
-            const when =
-                d.toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' }) +
-                ' · ' +
-                d.toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit' });
-            return `<li><span class="lead-tl-dot" aria-hidden="true"></span><div><strong>${esc(h.text)}</strong><em>${esc(when)}</em></div></li>`;
-        })
-        .join('')}</ol>`;
+    if (!items.length) return leadFreshHtml(r) + '<p class="lead-ov-empty">Nothing recorded yet.</p>';
+    return (
+        leadFreshHtml(r) +
+        `<ol class="lead-tl">${items
+            .map((h) => {
+                const d = new Date(h.at);
+                const when =
+                    d.toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' }) +
+                    ' · ' +
+                    d.toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit' });
+                return `<li><span class="lead-tl-dot" aria-hidden="true"></span><div><strong>${esc(h.text)}</strong><em>${esc(when)}</em></div></li>`;
+            })
+            .join('')}</ol>`
+    );
 }
 
 /* ---- files: briefs, maps, stage plots - private to the admin ---- */

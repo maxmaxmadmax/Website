@@ -3966,3 +3966,10 @@ button.lead-flag-tag:hover {
 .lead-ov-more {
     margin-top: 8px;
 }
+
+/* Overview foot: when it was last updated */
+.lead-updated {
+    margin: 14px 0 0;
+    font-size: 0.75rem;
+    color: var(--ad-faint);
+}
