@@ -2215,6 +2215,7 @@ function openLead(id, tab) {
     leadDraft = leadFromDoc(doc);
     state.openLeadId = id;
     state.leadTab = tab || 'overview';
+    state.leadOvEdit = false;
     return true;
 }
 
@@ -2534,7 +2535,42 @@ function leadAbout(r, doc) {
     when, where, how big, what they'd need, who does it now, money, last
     year, why it fits. A line only shows when we know it. The contact, km,
     next step and actions sit above it (leadSurfaceHtml).                 */
+/*  EDIT IN PLACE: the same Overview lines as boxes to type in. Save = the
+    lead's normal Save; Cancel = back to reading, edits dropped.          */
+function leadOverviewEditHtml(r) {
+    const inp = (k, ph) => `<input class="ad-input" data-lf="${k}" value="${attr(r[k] || '')}" placeholder="${attr(ph || '')}">`;
+    const row = (label, html) => `<div class="lead-ov-row is-edit"><dt>${label}</dt><dd>${html}</dd></div>`;
+    const est = r.estValueCents ? r.estValueCents / 100 : '';
+    const pw = [
+        ['', 'Power —'],
+        ['mains', 'Mains power on site'],
+        ['generator', 'Generator needed'],
+        ['unknown', 'Unknown']
+    ]
+        .map(([v, l]) => `<option value="${v}"${(r.power || '') === v ? ' selected' : ''}>${l}</option>`)
+        .join('');
+    return `
+    <dl class="lead-ov-list lead-ov-editing">
+      ${row('What it is', `<textarea class="ad-input" data-lf="summary" rows="3" placeholder="One or two plain sentences">${esc(r.summary || leadAbout(r) || '')}</textarea>`)}
+      ${row('When', `<input class="ad-input" type="date" data-lf="eventDate" value="${attr(r.eventDate || '')}">${inp('dateText', 'Date as listed, e.g. TBC Mar 2027')}${inp('startTime', 'Start time(s)')}`)}
+      ${row('Runs', inp('recurrence', 'e.g. Mid-March, every year'))}
+      ${row('Where', `${inp('venue', 'Venue')}${inp('town', 'Town')}${inp('venueSetup', 'Setup, e.g. outdoor showground')}<select class="ad-select" data-lf="power">${pw}</select>`)}
+      ${row('How big', inp('crowd', 'e.g. ~3,000'))}
+      ${row("They'd need", inp('needs', 'e.g. PA / stage / lighting / MC'))}
+      ${row('Who does it now', inp('incumbent', 'Current supplier'))}
+      ${row('Money', `<input class="ad-input" type="number" min="0" step="100" data-lf="estValue" value="${attr(est)}" placeholder="Estimated value $">${inp('budget', 'Budget signals')}`)}
+      ${row('Last year', inp('lastEdition', 'e.g. Sat 11 Oct 2025 · ~2,800 people'))}
+      ${row('Past acts', inp('liveMusic', 'Bands / DJs who played before'))}
+      ${row('Why it fits', inp('whyFit', 'Why it suits us'))}
+    </dl>
+    <div class="lead-ov-edit-acts">
+      <button type="button" class="lead-cta" data-lead-act="ovsave">Save</button>
+      <button type="button" class="lead-act" data-lead-act="ovcancel">Cancel</button>
+    </div>`;
+}
+
 function leadOverviewHtml(r, doc) {
+    if (state.leadOvEdit) return leadOverviewEditHtml(r);
     const v = leadValue(r);
     const about = leadAbout(r, doc);
     const exact = leadHasExactDate(r) ? fmtLeadDate(r.eventDate.slice(0, 10)) : '';
@@ -2567,7 +2603,7 @@ function leadOverviewHtml(r, doc) {
         .join('');
 
     return `
-    <div class="lead-ov-edit"><button type="button" class="lead-act" data-lead-tab="details">✎ Edit</button></div>
+    <div class="lead-ov-edit"><button type="button" class="lead-act" data-lead-act="ovedit">✎ Edit</button></div>
     ${rows ? `<dl class="lead-ov-list">${rows}</dl>` : '<p class="lead-ov-empty">Nothing known about this event yet — add it under Details.</p>'}
     ${leadTipsHtml(doc || r)}
     ${leadFreshHtml(doc || r)}`;
@@ -3219,7 +3255,15 @@ function wireLeadDetail() {
         const what = act.getAttribute('data-lead-act');
         if (what !== 'more' && menu) menu.classList.remove('is-open');
         if (what === 'email') openLeadCompose();
-        else if (what === 'unflag')
+        else if (what === 'ovedit' || what === 'ovcancel') {
+            state.leadOvEdit = what === 'ovedit';
+            if (what === 'ovcancel') leadDraft = leadFromDoc(doc); // drop the edits
+            const ov = panel.querySelector('[data-lead-pane="overview"]');
+            if (ov) ov.innerHTML = leadOverviewHtml(leadDraft, doc);
+        } else if (what === 'ovsave') {
+            state.leadOvEdit = false;
+            saveLead(act);
+        } else if (what === 'unflag')
             leadOutreachWrite(state.openLeadId, { outreachFlag: false }, 'Not this one - outreach flag removed').then(() => render());
         else if (what === 'ics') leadIcsDownload(leadDraft, state.openLeadId);
         else if (what === 'won') {

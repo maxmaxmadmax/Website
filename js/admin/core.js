@@ -121,6 +121,7 @@ const state = {
     leadSearch: '',
     leadCompose: null,
     leadTab: 'overview', // side-panel tab: overview / details / contacts / outreach / notes
+    leadOvEdit: false, // lead Overview: true = its lines are boxes to type in
     leadChip: 'all', // quick-filter chip, All Leads by default (Max, 4 Dec 2026): all / followups / targets / high / medium / low / inplay / won / lost / needs
     leadRange: 'all', // Showing: all / next12 / next3 / month / nodate / past
     leadSort: 'date', // Sort column: date / priority / value / name / location / category / stage / last / updated

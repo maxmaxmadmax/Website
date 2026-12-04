@@ -3934,3 +3934,19 @@ button.lead-flag-tag:hover {
 .lead-photo-msg {
     font-size: 0.8rem;
 }
+
+/* Overview edit in place */
+.lead-ov-editing dd {
+    display: grid;
+    gap: 6px;
+}
+.lead-ov-editing .ad-input,
+.lead-ov-editing .ad-select {
+    width: 100%;
+    font-size: 0.88rem;
+}
+.lead-ov-edit-acts {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+}
