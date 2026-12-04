@@ -16,7 +16,7 @@
      START      load the form
    ========================================================================== */
 
-import { firebaseConfig, functionsRegion, isFirebaseConfigured } from './firebase-config.js?v=935';
+import { firebaseConfig, functionsRegion, isFirebaseConfigured } from './firebase-config.js?v=936';
 
 /* ---- SETUP ---- */
 const SDK = 'https://www.gstatic.com/firebasejs/10.14.1';

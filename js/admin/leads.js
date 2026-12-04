@@ -2817,13 +2817,28 @@ function leadSourceHtml(r) {
         r.foundBy || (/grok/i.test(r.importBatch || '') ? 'the Grok research list' : '') || LEAD_SOURCES[r.source] || 'Added by hand';
     const atMs = Number(r.createdAt) || Date.parse(String(r.foundAt || '').slice(0, 10)) || 0;
     const at = atMs ? fmtLeadDate(new Date(atMs).toLocaleDateString('en-CA')) : '';
-    const url = leadSafeUrl(r.sourceUrl);
     const srcOpt = (v) => `<option value="${v}"${(r.source || 'manual') === v ? ' selected' : ''}>${LEAD_SOURCES[v]}</option>`;
+    // the actual pages: where it was found, its listing, and every page Phil read
+    const seen = new Set();
+    const link = (u) => {
+        const x = leadSafeUrl(u);
+        if (!x || seen.has(x.href)) return '';
+        seen.add(x.href);
+        const path = x.pathname.length > 1 ? x.pathname.replace(/\/$/, '') : '';
+        const short = x.hostname.replace(/^www\./, '') + (path.length > 40 ? path.slice(0, 38) + '…' : path);
+        return `<a href="${attr(x.href)}" target="_blank" rel="noopener noreferrer" title="${attr(x.href)}">${esc(short)}</a>`;
+    };
+    const found = link(r.sourceUrl);
+    const listing = link(r.ticketUrl);
+    const phil = (Array.isArray(r.enrichSources) ? r.enrichSources : []).map(link).filter(Boolean);
     return `
     <div class="lead-src">
       <p class="lead-src-h">Where it came from</p>
       <p>Found by <strong>${esc(by)}</strong>${at ? ' · ' + esc(at) : ''}</p>
-      ${url ? `<p>Found on <a href="${attr(url.href)}" target="_blank" rel="noopener noreferrer">${esc(url.hostname.replace(/^www\./, ''))}</a></p>` : ''}
+      ${found ? `<p>Found on ${found}</p>` : ''}
+      ${listing ? `<p>Listing ${listing}</p>` : ''}
+      ${phil.length ? `<p class="lead-src-pages">Phil read<span>${phil.join('')}</span></p>` : ''}
+      ${!found && !listing && !phil.length ? '<p class="lead-src-none">No source page saved.</p>' : ''}
       ${leadFreshHtml(r)}
       <details class="lead-src-edit">
         <summary>Change source</summary>
