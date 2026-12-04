@@ -2716,7 +2716,15 @@ function leadSurfaceHtml(r, doc) {
         phone ? row('📞', `<a href="tel:${attr(phone.replace(/[^\d+]/g, ''))}">${esc(phone)}</a>${ok}`) : '',
         /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? row('✉', `<a href="mailto:${attr(email)}">${esc(email)}</a>${ok}`) : '',
         web ? row('🌐', a(web.x, web.x.hostname.replace(/^www\./, ''))) : '',
-        socials.length ? row('💬', socials.map((x) => a(x.x, socialNames[x.kind] || 'Social')).join(' · ')) : ''
+        // socials: just the icons (Max, 4 Dec 2026)
+        socials.length
+            ? `<li class="lead-sf-socials">${socials
+                  .map(
+                      (x) =>
+                          `<a class="lead-ic is-${x.kind}" href="${attr(x.x.href)}" target="_blank" rel="noopener noreferrer" title="${attr(socialNames[x.kind] || 'Social')}" aria-label="${attr(socialNames[x.kind] || 'Social')}">${LEAD_SVG[x.kind] || '🔗'}</a>`
+                  )
+                  .join('')}</li>`
+            : ''
     ].join('');
 
     // the next step: follow-up date, supplier deadline, your note

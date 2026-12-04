@@ -4010,3 +4010,9 @@ button.lead-flag-tag:hover {
 .lead-src-none {
     color: var(--ad-faint);
 }
+/* the surface's socials: icons only */
+.lead-sf-list li.lead-sf-socials {
+    display: flex;
+    gap: 8px;
+    padding-left: 2px;
+}
