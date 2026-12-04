@@ -309,7 +309,7 @@ function leadCategories() {
     week on it lists everything then (Follow-ups would hide nearly all) - so
     the big number on the month always matches the list (Max, 4 Dec 2026). */
 function leadFiltered(ignoreMonth, ignoreChip) {
-    const rows = state.leads || [];
+    const rows = !ignoreChip && state.leadChip === 'deleted' ? state.archivedLeads || [] : state.leads || [];
     const f = state.leadFilter || 'all';
     const tf = state.leadTypeFilter || 'all';
     const cf = state.leadCatFilter || 'all';
@@ -367,6 +367,8 @@ function leadChipMatch(r, chip) {
             return !!r.target;
         case 'flagged':
             return !!r.outreachFlag;
+        case 'deleted':
+            return !!r.archived;
         case 'hot':
         case 'high':
             return !!Number(r.rating) && leadPriority(r) === 'high';
@@ -1318,6 +1320,7 @@ function leadChipCounts() {
         all: rows.length,
         targets: 0,
         flagged: 0,
+        deleted: (state.archivedLeads || []).length,
         hot: 0,
         needs: 0,
         stale: 0,
@@ -1553,7 +1556,8 @@ const LEAD_MORE_CHIPS = [
     ['quotes', 'Quotes'],
     ['inplay', 'In Play'],
     ['won', 'Won'],
-    ['lost', 'Lost']
+    ['lost', 'Lost'],
+    ['deleted', '🗑 Deleted']
 ];
 const LEAD_CHIP_NAME = { flagged: '⚑ Flagged', followups: 'Follow-ups', targets: '☆ My Targets', all: 'All Leads' };
 
@@ -2176,7 +2180,7 @@ function renderLeadRows() {
       <td class="lead-when" title="${attr(leadWhen(r))}">${when ? esc(when) : '<span class="ad-cell-muted">—</span>'}</td>
       <td class="lead-where" title="${attr(r.venue || r.town || '')}">${where ? esc(where) : '<span class="ad-cell-muted">—</span>'}</td>
       <td class="lead-num">${leadValueHtml(r)}</td>
-      <td class="lead-nactcol">${r.outreachFlag ? `<button type="button" class="lead-flag-tag" data-lead-nact="email" data-id="${attr(r.id)}" title="Open the draft - edit and send">⚑ Check draft</button>` : leadNextActHtml(r)}${fu ? `<span class="lead-fu is-${fu}">${fu === 'overdue' ? 'Overdue ' : 'Due '}${esc(fmtLeadDate(String(r.followUp).slice(0, 10)))}</span>` : ''}${(() => {
+      <td class="lead-nactcol">${r.archived ? `<button type="button" class="lead-nact" data-lead-restore="${attr(r.id)}">↩ Restore</button>` : r.outreachFlag ? `<button type="button" class="lead-flag-tag" data-lead-nact="email" data-id="${attr(r.id)}" title="Open the draft - edit and send">⚑ Check draft</button>` : leadNextActHtml(r)}${fu ? `<span class="lead-fu is-${fu}">${fu === 'overdue' ? 'Overdue ' : 'Due '}${esc(fmtLeadDate(String(r.followUp).slice(0, 10)))}</span>` : ''}${(() => {
           const e = leadEoi(r);
           return e && e.state !== 'closed'
               ? `<span class="lead-eoi is-${e.state}" title="${attr(e.note || 'Supplier deadline')}">EOI closes ${esc(fmtLeadDate(e.date))}</span>`
@@ -2493,6 +2497,21 @@ function wireLeadList() {
         if (fitBar) {
             const id = fitBar.closest('[data-fit-id]').getAttribute('data-fit-id');
             setLeadFit(id, Number(fitBar.getAttribute('data-fit')));
+            return;
+        }
+        const back = e.target.closest('[data-lead-restore]');
+        if (back) {
+            // RESTORE a deleted lead: back on the list (the snapshot moves it)
+            const { doc, setDoc } = fb.f;
+            back.disabled = true;
+            setDoc(
+                doc(fb.db, 'leads', back.getAttribute('data-lead-restore')),
+                { archived: false, updatedAt: Date.now() },
+                { merge: true }
+            ).catch((err) => {
+                back.disabled = false;
+                console.error('restore', err);
+            });
             return;
         }
         const act = e.target.closest('[data-lead-nact]');
