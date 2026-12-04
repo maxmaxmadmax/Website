@@ -4084,3 +4084,32 @@ button.lead-flag-tag:hover {
 .lead-ar-edit .ad-input {
     width: 100%;
 }
+.lead-ar-socials {
+    display: flex;
+    gap: 8px;
+}
+.lead-ic.is-spotify {
+    background: var(--ad-green-bg, #e8f7ee);
+    color: var(--ad-green, #1db954);
+}
+.lead-ar-follow {
+    color: var(--ad-muted);
+    font-size: 0.8rem;
+}
+.lead-ar-book {
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: var(--ad-desk);
+}
+.lead-ar-book ul {
+    list-style: none;
+    margin: 4px 0 0;
+    padding: 0;
+    display: grid;
+    gap: 4px;
+}
+.lead-ar-book li {
+    display: flex;
+    gap: 8px;
+    overflow-wrap: anywhere;
+}

@@ -953,13 +953,16 @@ const LEAD_SVG = {
     tiktok: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M14 3h3a4 4 0 0 0 4 4v3a7 7 0 0 1-4-1.3V15a6 6 0 1 1-6-6h.5v3.2A3 3 0 1 0 14 15z"/></svg>',
     youtube:
         '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M22 8.2a3 3 0 0 0-2.1-2.1C18 5.6 12 5.6 12 5.6s-6 0-7.9.5A3 3 0 0 0 2 8.2 31 31 0 0 0 1.6 12 31 31 0 0 0 2 15.8a3 3 0 0 0 2.1 2.1c1.9.5 7.9.5 7.9.5s6 0 7.9-.5a3 3 0 0 0 2.1-2.1 31 31 0 0 0 .4-3.8 31 31 0 0 0-.4-3.8zM10 15V9l5.2 3z"/></svg>',
+    spotify:
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><path d="M7 9.5c3.5-1 7.2-.6 10 1M7.6 12.6c2.8-.8 5.8-.4 8 .9M8.3 15.5c2.2-.5 4.3-.2 6 .7"/></svg>',
     person: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>'
 };
 const LEAD_SOCIAL_HOSTS = [
     ['facebook', /(^|\.)(facebook\.com|fb\.com|fb\.me)$/i],
     ['instagram', /(^|\.)instagram\.com$/i],
     ['tiktok', /(^|\.)tiktok\.com$/i],
-    ['youtube', /(^|\.)(youtube\.com|youtu\.be)$/i]
+    ['youtube', /(^|\.)(youtube\.com|youtu\.be)$/i],
+    ['spotify', /(^|\.)spotify\.com$/i] // artists' Spotify (Max, 4 Dec 2026)
 ];
 
 /*  A web address as a safe http(s) URL, or null. */
@@ -1017,10 +1020,11 @@ const LEAD_SOCIAL_BOXES = [
     ['instagram', 'Instagram', 'https://instagram.com/… or @handle'],
     ['tiktok', 'TikTok', 'https://tiktok.com/@…'],
     ['youtube', 'YouTube', 'https://youtube.com/…'],
+    ['spotify', 'Spotify', 'https://open.spotify.com/…'],
     ['other', 'Other links', 'Any other links, space between']
 ];
 function leadSocialParts(r) {
-    const out = { facebook: '', instagram: '', tiktok: '', youtube: '', other: [] };
+    const out = { facebook: '', instagram: '', tiktok: '', youtube: '', spotify: '', other: [] };
     String(r.socials || '')
         .split(/[\s,;|]+/)
         .filter(Boolean)
@@ -1051,7 +1055,14 @@ function leadContactIconsHtml(r) {
             `<a class="lead-ic is-mail" href="mailto:${attr(email)}" title="Email ${attr(email)}" aria-label="Email ${attr(email)}">${LEAD_SVG.mail}</a>`
         );
     }
-    const names = { web: 'Website', facebook: 'Facebook', instagram: 'Instagram', tiktok: 'TikTok', youtube: 'YouTube' };
+    const names = {
+        web: 'Website',
+        facebook: 'Facebook',
+        instagram: 'Instagram',
+        tiktok: 'TikTok',
+        youtube: 'YouTube',
+        spotify: 'Spotify'
+    };
     leadLinks(r).forEach(({ kind, x }) => {
         const label = x.hostname.replace(/^www\./, '') + (x.pathname.length > 1 ? x.pathname.replace(/\/$/, '') : '');
         ic.push(
@@ -1870,7 +1881,14 @@ function leadStartTime(r) {
 
 /*  Website + social pages as small clickable icons (no phone / email). */
 function leadWebIconsHtml(r) {
-    const names = { web: 'Website', facebook: 'Facebook', instagram: 'Instagram', tiktok: 'TikTok', youtube: 'YouTube' };
+    const names = {
+        web: 'Website',
+        facebook: 'Facebook',
+        instagram: 'Instagram',
+        tiktok: 'TikTok',
+        youtube: 'YouTube',
+        spotify: 'Spotify'
+    };
     const ic = leadLinks(r).map(({ kind, x }) => {
         const label = x.hostname.replace(/^www\./, '') + (x.pathname.length > 1 ? x.pathname.replace(/\/$/, '') : '');
         return `<a class="lead-ic is-${kind}" href="${attr(x.href)}" target="_blank" rel="noopener noreferrer" title="${attr(names[kind] + ': ' + label)}" aria-label="${attr(names[kind] + ': ' + label)}">${LEAD_SVG[kind]}</a>`;
@@ -2700,7 +2718,7 @@ function leadSurfaceHtml(r, doc) {
     const links = leadLinks(r);
     const web = links.find((l) => l.kind === 'web');
     const socials = links.filter((l) => l.kind !== 'web');
-    const socialNames = { facebook: 'Facebook', instagram: 'Instagram', tiktok: 'TikTok', youtube: 'YouTube' };
+    const socialNames = { facebook: 'Facebook', instagram: 'Instagram', tiktok: 'TikTok', youtube: 'YouTube', spotify: 'Spotify' };
     const a = (x, text) => `<a href="${attr(x.href)}" target="_blank" rel="noopener noreferrer">${esc(text)}</a>`;
     const phone = String(r.phone || '').trim();
     const email = String(r.email || '').trim();
@@ -2826,6 +2844,29 @@ function leadOtherContactsHtml(r) {
 /*  ARTISTS (Max, 4 Dec 2026): one profile card per act - photo, name,
     genre · from. Click a card to open it: following, link, a short bio,
     and the boxes to fix them. Phil fills these in; Save in the bottom bar. */
+/*  An artist's website + socials, as one row of icons. */
+function leadArtistLinksHtml(a, u) {
+    const ic = (kind, href, label) =>
+        `<a class="lead-ic is-${kind}" href="${attr(href)}" target="_blank" rel="noopener noreferrer" title="${attr(label)}" aria-label="${attr(label)}">${LEAD_SVG[kind] || '🔗'}</a>`;
+    const names = { facebook: 'Facebook', instagram: 'Instagram', tiktok: 'TikTok', youtube: 'YouTube', spotify: 'Spotify' };
+    const web = u && !leadSocialKind(u) ? ic('web', u.href, 'Website: ' + u.hostname.replace(/^www\./, '')) : '';
+    const soc = leadLinks({ socials: [a.socials, u && leadSocialKind(u) ? u.href : ''].filter(Boolean).join(' ') })
+        .map(({ kind, x }) => ic(kind, x.href, names[kind] || kind))
+        .join('');
+    return web || soc ? `<p class="lead-ar-socials">${web}${soc}</p>` : '';
+}
+/*  Who books them: agent / manager, phone, email - each on its own line. */
+function leadArtistBookingHtml(a) {
+    const ph = String(a.bookingPhone || '').trim();
+    const em = String(a.bookingEmail || '').trim();
+    const rows = [
+        a.booking ? `<li><span aria-hidden="true">👤</span>${esc(a.booking)}</li>` : '',
+        ph ? `<li><span aria-hidden="true">📞</span><a href="tel:${attr(ph.replace(/[^\d+]/g, ''))}">${esc(ph)}</a></li>` : '',
+        em ? `<li><span aria-hidden="true">✉</span><a href="mailto:${attr(em)}">${esc(em)}</a></li>` : ''
+    ].join('');
+    return rows ? `<div class="lead-ar-book"><p class="lead-src-h">Bookings</p><ul>${rows}</ul></div>` : '';
+}
+
 function leadArtistsHtml(r) {
     const list = Array.isArray(r.artists) ? r.artists : [];
     const open = state.leadArtistOpen;
@@ -2851,11 +2892,12 @@ function leadArtistsHtml(r) {
         ${
             open === i
                 ? `<div class="lead-ar-body">
-          ${a.following ? `<p><strong>Following:</strong> ${esc(a.following)}</p>` : ''}
-          ${u ? `<p><a href="${attr(u.href)}" target="_blank" rel="noopener noreferrer">${esc(u.hostname.replace(/^(www|open)\./, '') + (u.pathname.length > 1 ? u.pathname.slice(0, 30) : ''))}</a></p>` : ''}
+          ${leadArtistLinksHtml(a, u)}
+          ${a.following ? `<p class="lead-ar-follow">${esc(a.following)}</p>` : ''}
           ${a.bio ? `<p>${esc(a.bio)}</p>` : ''}
+          ${leadArtistBookingHtml(a)}
           <details class="lead-ar-edit"${a.name ? '' : ' open'}><summary>✎ Edit</summary>
-            ${box('name', 'Name')}${box('info', 'Genre · from', 'e.g. Country · from Gympie QLD')}${box('following', 'Following', 'e.g. 52k Spotify monthly listeners')}${box('url', 'Link', 'Their site or Spotify')}${box('bio', 'About', 'One or two lines', true)}
+            ${box('name', 'Name')}${box('info', 'Genre · from', 'e.g. Country · from Gympie QLD')}${box('following', 'Following', 'e.g. 52k Spotify monthly listeners')}${box('url', 'Website', 'Their own site')}${box('bio', 'About', 'One or two lines', true)}${box('socials', 'Socials', 'Facebook / Instagram / Spotify links, space between')}${box('booking', 'Booking agent / manager', 'e.g. Sam Lee · Lemon Tree Music')}${box('bookingEmail', 'Booking email')}${box('bookingPhone', 'Booking phone')}
             <button type="button" class="lead-oc-rm" data-lead-act="rmartist" data-i="${i}">Remove artist</button>
           </details>
         </div>`
@@ -3495,7 +3537,18 @@ function wireLeadDetail() {
             showSave();
             leadDraft.artists = Array.isArray(leadDraft.artists) ? leadDraft.artists : [];
             if (what === 'addartist') {
-                leadDraft.artists.push({ name: '', info: '', following: '', url: '', image: '', bio: '' });
+                leadDraft.artists.push({
+                    name: '',
+                    info: '',
+                    following: '',
+                    url: '',
+                    image: '',
+                    bio: '',
+                    socials: '',
+                    booking: '',
+                    bookingEmail: '',
+                    bookingPhone: ''
+                });
                 state.leadArtistOpen = leadDraft.artists.length - 1;
             } else {
                 leadDraft.artists.splice(Number(act.getAttribute('data-i')), 1);
@@ -3613,7 +3666,11 @@ function leadClean(r) {
                 following: s(a.following, 200),
                 url: /^https?:\/\//i.test(s(a.url, 500)) ? s(a.url, 500) : '',
                 image: /^https:\/\//i.test(s(a.image, 1000)) ? s(a.image, 1000) : '',
-                bio: s(a.bio, 400)
+                bio: s(a.bio, 400),
+                socials: s(a.socials, 600),
+                booking: s(a.booking, 200),
+                bookingEmail: s(a.bookingEmail, 200),
+                bookingPhone: s(a.bookingPhone, 40)
             }))
             .filter((a) => a.name)
             .slice(0, 12),
