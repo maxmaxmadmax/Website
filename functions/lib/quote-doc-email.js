@@ -127,7 +127,7 @@ function changesTable(ch) {
 
 /*  How to accept: quotes not yet accepted only. Pay-in-full quotes skip the deposit words. */
 function acceptSteps(q) {
-    if (q.kind === 'invoice' || q.acceptedAt) return null;
+    if (q.kind === 'invoice' || q.acceptedAt || payState(q).paid > 0) return null;
     return {
         steps: [
             'Tap <b>View &amp; accept your quote</b> above.',
@@ -140,6 +140,13 @@ function acceptSteps(q) {
         after: 'Your date is secured once you accept your quote. Please pay by the due dates on your invoice to avoid late fees.'
     };
 }
+/*  Paid so far (Max, 9 Dec 2026): a paid job shows PAID, not the total as if it's owing.
+    { paid, owing, full } - full = nothing left to pay. */
+function payState(q) {
+    const paid = Math.max(0, Math.round(q.amountPaidCents || 0));
+    const owing = Math.max(0, Math.round(q.totalCents || 0) + Math.round(q.lateFeeCents || 0) - paid);
+    return { paid, owing, full: paid > 0 && owing === 0 };
+}
 const plain = (h) =>
     h
         .replace(/<[^>]+>/g, '')
@@ -147,7 +154,8 @@ const plain = (h) =>
         .replace(/&rsquo;/g, "'");
 
 function html(q, link, opts = {}) {
-    const verb = q.kind === 'invoice' ? 'View your invoice' : 'View &amp; accept your quote';
+    const pay = payState(q);
+    const verb = pay.paid > 0 || q.kind === 'invoice' ? 'View your ' + docLabel(q) : 'View &amp; accept your quote';
     const w = wording(q, opts);
     const how = acceptSteps(q);
 
@@ -161,10 +169,19 @@ function html(q, link, opts = {}) {
     <div style="padding:24px;">
       <p style="margin:0 0 16px;font-size:15px;color:#111;line-height:1.6;white-space:pre-wrap;">${esc(w.message)}</p>
       ${changesTable(w.changes)}
-      <div style="background:#fff7ef;border:1px solid #ffd9b3;border-radius:10px;padding:16px 20px;margin:0 0 20px;text-align:center;">
-        <p style="margin:0 0 4px;font-size:12px;letter-spacing:1px;text-transform:uppercase;color:#b25b00;">Total (incl GST)</p>
-        <p style="margin:0;font-size:28px;font-weight:bold;color:#111;">${esc(money(q.totalCents))}</p>
-      </div>
+      ${
+          pay.full
+              ? `<div style="background:#ecfdf3;border:1px solid #abefc6;border-radius:10px;padding:16px 20px;margin:0 0 20px;text-align:center;">
+        <p style="margin:0 0 4px;font-size:12px;letter-spacing:1px;text-transform:uppercase;color:#067647;">Paid in full</p>
+        <p style="margin:0;font-size:28px;font-weight:bold;color:#067647;">&#10003; ${esc(money(pay.paid))}</p>
+        <p style="margin:6px 0 0;font-size:13px;color:#555;">Thank you &mdash; nothing more to pay.</p>
+      </div>`
+              : `<div style="background:#fff7ef;border:1px solid #ffd9b3;border-radius:10px;padding:16px 20px;margin:0 0 20px;text-align:center;">
+        <p style="margin:0 0 4px;font-size:12px;letter-spacing:1px;text-transform:uppercase;color:#b25b00;">${pay.paid ? 'Balance owing' : 'Total (incl GST)'}</p>
+        <p style="margin:0;font-size:28px;font-weight:bold;color:#111;">${esc(money(pay.paid ? pay.owing : q.totalCents))}</p>
+        ${pay.paid ? '<p style="margin:6px 0 0;font-size:13px;color:#555;">Total ' + esc(money(q.totalCents)) + ' &middot; Paid ' + esc(money(pay.paid)) + '</p>' : ''}
+      </div>`
+      }
       <p style="text-align:center;margin:0 0 22px;">
         <a href="${esc(link)}" style="display:inline-block;background:#ff6b00;color:#fff;text-decoration:none;font-weight:bold;font-size:15px;padding:13px 26px;border-radius:10px;">${verb} &rarr;</a>
       </p>
@@ -223,7 +240,12 @@ function text(q, link, opts = {}) {
                   ''
               ]
             : []),
-        `Total (incl GST): ${money(q.totalCents)}`,
+        ...(() => {
+            const pay = payState(q);
+            if (pay.full) return [`PAID IN FULL: ${money(pay.paid)} - thank you, nothing more to pay.`];
+            if (pay.paid) return [`Total (incl GST): ${money(q.totalCents)}`, `Paid: ${money(pay.paid)}`, `Balance owing: ${money(pay.owing)}`];
+            return [`Total (incl GST): ${money(q.totalCents)}`];
+        })(),
         '',
         `View it here: ${link}`,
         '',
