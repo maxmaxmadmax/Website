@@ -219,6 +219,11 @@
         background-position: center 30%;
     }
 
+    /* the fade is fully black before the photo ends: no faint line where it meets the black panel (PDF, 9 Dec 2026) */
+    .qp-hero-photo::before {
+        background: linear-gradient(180deg, rgba(0, 0, 0, 0.15) 0%, rgba(0, 0, 0, 0.35) 40%, var(--sg-night) 90%, var(--sg-night) 100%);
+    }
+
     .qp-hero-in {
         padding: 0 18mm 6mm;
         max-width: none;
