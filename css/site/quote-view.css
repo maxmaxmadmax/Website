@@ -977,6 +977,18 @@
     font-size: 14px;
 }
 
+/* "or" between bank transfer and Pay by card */
+.qp-or {
+    text-align: center;
+    color: var(--sg-muted, #777);
+    font-size: 14px;
+    margin: 12px 0 0;
+}
+
+.qp-or + .qv-btn {
+    margin-top: 8px;
+}
+
 .qp-book .qv-btn {
     margin-top: 10px;
 }

@@ -24,9 +24,9 @@
 
 /* ---------- 1  Setup ---------- */
 
-import { TERMS, TERMS_INTRO, termBodyHtml } from './terms-data.js?v=952';
-import { DJ_TERMS, DJ_TERMS_INTRO } from './dj-terms-data.js?v=952'; // DJ / entertainment quotes
-import { firebaseConfig, functionsRegion, isFirebaseConfigured } from './firebase-config.js?v=952';
+import { TERMS, TERMS_INTRO, termBodyHtml } from './terms-data.js?v=953';
+import { DJ_TERMS, DJ_TERMS_INTRO } from './dj-terms-data.js?v=953'; // DJ / entertainment quotes
+import { firebaseConfig, functionsRegion, isFirebaseConfigured } from './firebase-config.js?v=953';
 
 const SDK = 'https://www.gstatic.com/firebasejs/10.14.1';
 
@@ -1560,8 +1560,9 @@ function bookingHtml(q, m) {
             ' to pay' +
             due +
             '.</div>' +
-            cardButton(q, 'full', 'Pay by card', 'primary') +
-            bank
+            bank +
+            '<p class="qp-or">or</p>' +
+            cardButton(q, 'full', 'Pay by card', 'primary')
         );
     }
     if (q.status === 'accepted') {
