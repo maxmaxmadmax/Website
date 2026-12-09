@@ -157,3 +157,14 @@ export async function sendInvoicePdf(send, token) {
         window.parent.postMessage({ sgInvoicePdf: 'failed' }, window.location.origin);
     }
 }
+
+/*  Admin's Preview & send (?pdf=2): make the PDF and hand it back to the admin
+    page, which attaches it to the invoice email (Max, 9 Dec 2026). */
+export async function postInvoicePdf() {
+    try {
+        const pdf = await toBase64(await invoicePdfBlob());
+        window.parent.postMessage({ sgInvoicePdf: 'data', pdf }, window.location.origin);
+    } catch (err) {
+        window.parent.postMessage({ sgInvoicePdf: 'failed' }, window.location.origin);
+    }
+}

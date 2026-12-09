@@ -683,7 +683,13 @@ exports.adminSendQuote = onCall({ secrets: [SMTP_USER, SMTP_PASS] }, async (requ
     if (q.isTemplate) throw new HttpsError('failed-precondition', "This is a template - it can't be sent.");
     const link = SITE_URL + '/quote?t=' + q.token;
     const updated = q.status !== 'approved' && !!(q.sentAt || q.lastEmailedAt || q.emailCount || q.sentSnapshot); // went out before
-    const mail = await sendQuoteLinkEmail(q, link, { subject, heading, message, updated });
+    // an invoice: the PDF admin's browser made (js/admin/quotes.js invoicePdfData), attached
+    let pdf = null;
+    if (q.kind === 'invoice' && request.data && request.data.pdf) {
+        const b = Buffer.from(String(request.data.pdf), 'base64');
+        if (b.length > 1000 && b.length < 8 * 1024 * 1024 && b.subarray(0, 4).toString() === '%PDF') pdf = b;
+    }
+    const mail = await sendQuoteLinkEmail(q, link, { subject, heading, message, updated, pdf });
 
     const update = { updatedAt: FieldValue.serverTimestamp() };
     if (mail.sent && q.status === 'approved') {

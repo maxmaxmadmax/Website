@@ -182,6 +182,7 @@ function html(q, link, opts = {}) {
         ${pay.paid ? '<p style="margin:6px 0 0;font-size:13px;color:#555;">Total ' + esc(money(q.totalCents)) + ' &middot; Paid ' + esc(money(pay.paid)) + '</p>' : ''}
       </div>`
       }
+      ${opts.pdf ? '<p style="margin:0 0 16px;font-size:14px;color:#555;text-align:center;">Your invoice is attached as a PDF.</p>' : ''}
       <p style="text-align:center;margin:0 0 22px;">
         <a href="${esc(link)}" style="display:inline-block;background:#ff6b00;color:#fff;text-decoration:none;font-weight:bold;font-size:15px;padding:13px 26px;border-radius:10px;">${verb} &rarr;</a>
       </p>
@@ -248,6 +249,7 @@ function text(q, link, opts = {}) {
             return [`Total (incl GST): ${money(q.totalCents)}`];
         })(),
         '',
+        ...(opts.pdf ? ['Your invoice is attached as a PDF.', ''] : []),
         `View it here: ${link}`,
         '',
         ...(how ? ['To accept your quote:', ...how.steps.map((t, i) => i + 1 + '. ' + plain(t)), '', plain(how.after), ''] : []),
@@ -291,9 +293,11 @@ async function sendQuoteLinkEmail(q, link, opts = {}) {
             replyTo: OFFICE,
             subject: wording(q, opts).subject,
             text: text(q, link, opts),
-            html: html(q, link, opts)
+            html: html(q, link, opts),
+            // the invoice PDF, when admin's Preview & send made one
+            ...(opts.pdf ? { attachments: [{ filename: (q.invoiceNumber || q.number) + '.pdf', content: opts.pdf }] } : {})
         });
-        return { sent: true };
+        return { sent: true, pdf: !!opts.pdf };
     } catch (err) {
         logger.error('quote email failed', { to, smtpError: err && err.message });
         return { sent: false, reason: 'smtp-error', error: err && err.message };

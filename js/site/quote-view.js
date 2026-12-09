@@ -24,9 +24,9 @@
 
 /* ---------- 1  Setup ---------- */
 
-import { TERMS, TERMS_INTRO, termBodyHtml } from './terms-data.js?v=946';
-import { DJ_TERMS, DJ_TERMS_INTRO } from './dj-terms-data.js?v=946'; // DJ / entertainment quotes
-import { firebaseConfig, functionsRegion, isFirebaseConfigured } from './firebase-config.js?v=946';
+import { TERMS, TERMS_INTRO, termBodyHtml } from './terms-data.js?v=947';
+import { DJ_TERMS, DJ_TERMS_INTRO } from './dj-terms-data.js?v=947'; // DJ / entertainment quotes
+import { firebaseConfig, functionsRegion, isFirebaseConfigured } from './firebase-config.js?v=947';
 
 const SDK = 'https://www.gstatic.com/firebasejs/10.14.1';
 
@@ -1947,8 +1947,16 @@ function wireProposal(q) {
     same pages as a laptop (js/site/invoice-pdf.js). Admin's Mark accepted
     opens the same copy. */
 const pdfMode = /[?&]pdf=1\b/.test(location.search);
+const pdfForAdmin = /[?&]pdf=2\b/.test(location.search); // admin's Preview & send: PDF back to the admin page only
 let pdfStarted = false;
 function maybeSendPdf(q) {
+    if (pdfForAdmin && q && !pdfStarted) {
+        pdfStarted = true;
+        setTimeout(() => {
+            import('./invoice-pdf.js').then((m) => m.postInvoicePdf()).catch(() => {});
+        }, 1500);
+        return;
+    }
     if (pdfStarted || !q || !q.pdfWanted) return;
     pdfStarted = true;
     if (pdfMode) {

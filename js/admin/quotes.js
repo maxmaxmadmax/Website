@@ -310,6 +310,31 @@ function makeInvoicePdf(token) {
     setTimeout(() => f.remove(), 60000);
 }
 
+/*  INVOICE PDF for Preview & send (Max, 9 Dec 2026): the same hidden copy
+    (?pdf=2) hands the PDF back here instead. Resolves to base64, or '' if it
+    fails or takes over 45 s - the email then goes with the link only. */
+function invoicePdfData(token) {
+    return new Promise((resolve) => {
+        const f = document.createElement('iframe');
+        f.className = 'qb-pdf-maker';
+        f.title = 'Making the invoice PDF';
+        f.src = '/quote?t=' + encodeURIComponent(token) + '&pdf=2';
+        const end = (pdf) => {
+            window.removeEventListener('message', got);
+            clearTimeout(timer);
+            f.remove();
+            resolve(pdf || '');
+        };
+        const got = (e) => {
+            if (e.source !== f.contentWindow || !e.data || !e.data.sgInvoicePdf) return;
+            end(e.data.sgInvoicePdf === 'data' ? e.data.pdf : '');
+        };
+        const timer = setTimeout(() => end(''), 45000);
+        window.addEventListener('message', got);
+        document.body.appendChild(f);
+    });
+}
+
 /*  SALE / INSTALL: one "Installation" part - hours typed in (min 2) at the install rate. */
 function installParts(o) {
     const hours = Math.max(INSTALL_MIN_HRS, Math.round((Number(o.hrsSetup) || INSTALL_MIN_HRS) * 2) / 2);
@@ -2980,9 +3005,21 @@ function wireQuoteActions() {
                 await draw(true);
                 box.querySelector('[data-go]').addEventListener('click', async (e) => {
                     e.target.disabled = true;
-                    e.target.textContent = 'Sending…';
                     try {
-                        const res = await run('adminSendQuote', { id, ...words() }, 'Sent to the customer.');
+                        // an invoice goes with its PDF attached
+                        const doc = currentQuoteDoc() || {};
+                        let pdf = '';
+                        if (doc.kind === 'invoice' && doc.token) {
+                            e.target.textContent = 'Making the PDF…';
+                            pdf = await invoicePdfData(doc.token);
+                            if (!pdf && !window.confirm('The PDF could not be made. Send the email without it?')) {
+                                e.target.disabled = false;
+                                e.target.textContent = '✉ Confirm & send';
+                                return;
+                            }
+                        }
+                        e.target.textContent = 'Sending…';
+                        const res = await run('adminSendQuote', { id, ...words(), pdf }, 'Sent to the customer.');
                         if (res && !res.sent) setMsg(msg(), 'Not sent: ' + (res.error || res.reason || 'unknown'), 'is-bad');
                         close();
                         render();
