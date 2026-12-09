@@ -233,6 +233,10 @@
         display: flex;
         flex-direction: column;
         padding: 6mm 18mm 14mm;
+        /* sits 2px over the photo's bottom edge: no light seam between photo and black in the PDF */
+        position: relative;
+        margin-top: -2px;
+        background: var(--sg-night);
     }
 
     .qp-hero .qp-intro {

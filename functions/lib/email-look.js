@@ -23,13 +23,12 @@ function page({ label, body, legal }) {
     return `<!doctype html>
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light only"><style>:root{color-scheme:light only;supported-color-schemes:light only}</style></head>
 <body style="margin:0;padding:0;background:#ffffff;">
-  <div style="max-width:600px;margin:0 auto;padding:28px 20px;font-family:${FONT};color:${INK};">
+  <div style="max-width:760px;margin:0 auto;padding:28px 20px;font-family:${FONT};color:${INK};">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 32px;"><tr>
       <td style="vertical-align:top;">
-        <div style="font-size:26px;font-weight:800;letter-spacing:-0.5px;color:${INK};line-height:1;">soundzgood<span style="color:#ff6b00;">.</span></div>
-        <div style="font-size:11px;letter-spacing:4px;color:${SOFT};margin-top:6px;">WHITSUNDAYS</div>
+        <img src="https://www.soundzgood.com.au/data/images/logo-quote.png" width="190" height="61" alt="SoundzGood Whitsundays" style="display:block;border:0;width:190px;height:auto;">
       </td>
-      <td style="vertical-align:top;text-align:right;font-size:11px;letter-spacing:1px;color:${SOFT};text-transform:uppercase;">${esc(label || '')}</td>
+      <td style="vertical-align:middle;text-align:right;font-size:11px;letter-spacing:1px;color:${SOFT};text-transform:uppercase;">${esc(label || '')}</td>
     </tr></table>
     ${body}
     <div style="border-top:1px solid #e5e5e5;margin:32px 0 0;padding:20px 0 0;">
