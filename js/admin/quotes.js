@@ -2972,7 +2972,6 @@ function wireQuoteActions() {
         <div class="qb-email-edit">
           <p class="ad-cell-muted qb-email-to" data-to></p>
           <label>Subject<input data-f="subject" maxlength="200"></label>
-          <label>Heading<input data-f="heading" maxlength="120"></label>
           <label class="is-grow">Message<textarea data-f="message" rows="8" maxlength="3000"></textarea></label>
           <p class="qb-email-tip">The total, button, gear list and link are added below it for you.</p>
         </div>

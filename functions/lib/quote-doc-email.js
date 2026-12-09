@@ -78,7 +78,7 @@ function wording(q, opts = {}) {
                 ? `Hi ${who},${changed}`
                 : `Hi ${who},
 
-Here's your ${opts.updated ? 'updated ' : ''}${docLabel(q)}${ev} (${ref}).`,
+Your ${opts.updated ? 'updated ' : ''}${docLabel(q)} is ready to view${q.kind === 'invoice' || q.acceptedAt ? '' : ' and accept'} online.`,
             3000
         ),
         changes: ch
@@ -109,7 +109,7 @@ function whatChanged(q, opts) {
     Each change: name / what it was -> what it is / $was -> $now. */
 function changesTable(ch) {
     if (!ch) return '';
-    const row = 'padding:10px 14px;border-bottom:1px solid #eee;font-size:14px;color:#111;line-height:1.5;';
+    const row = 'padding:12px 0;border-bottom:1px solid #dddad5;font-size:14px;color:#1a1a1a;line-height:1.5;';
     const rows = ch.items
         .map(
             (c) =>
@@ -118,10 +118,10 @@ function changesTable(ch) {
                 `<br><span style="color:#888;text-decoration:line-through;">${esc(money(c.wasCents))}</span> &nbsp;<b>${esc(money(c.nowCents))}</b> <span style="color:#888;font-size:12px;">ex GST</span></div>`
         )
         .join('');
-    return `<div style="border:1px solid #eee;border-radius:10px;margin:0 0 20px;overflow:hidden;">
-        <p style="margin:0;padding:10px 14px;background:#fafafa;border-bottom:1px solid #eee;font-size:12px;letter-spacing:1px;text-transform:uppercase;color:#b25b00;">Summary of changes</p>
+    return `<div style="background:#f4f3f1;border-radius:14px;padding:16px 20px;margin:0 0 24px;">
+        <p style="margin:0 0 4px;font-size:14px;color:#555;">Summary of changes</p>
         ${rows}
-        <div style="padding:10px 14px;font-size:14px;color:#111;"><b>Total (incl GST)</b><br><span style="color:#888;text-decoration:line-through;">${esc(money(ch.wasCents))}</span> &nbsp;<b>${esc(money(ch.nowCents))}</b></div>
+        <div style="padding:12px 0 0;font-size:14px;color:#1a1a1a;"><b>Total (incl GST)</b><br><span style="color:#888;text-decoration:line-through;">${esc(money(ch.wasCents))}</span> &nbsp;<b>${esc(money(ch.nowCents))}</b></div>
       </div>`;
 }
 
@@ -154,72 +154,67 @@ const plain = (h) =>
         .replace(/&rsquo;/g, "'");
 
 function html(q, link, opts = {}) {
+    const L = require('./email-look');
     const pay = payState(q);
-    const verb = pay.paid > 0 || q.kind === 'invoice' ? 'View your ' + docLabel(q) : 'View &amp; accept your quote';
     const w = wording(q, opts);
     const how = acceptSteps(q);
-
-    return `<!doctype html>
-<html><head><meta charset="utf-8"><meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light only"><style>:root{color-scheme:light only;supported-color-schemes:light only}</style></head><body style="margin:0;padding:24px;background:#f4f4f5;font-family:Arial,Helvetica,sans-serif;">
-  <div style="max-width:600px;margin:auto;background:#fff;border-radius:10px;overflow:hidden;">
-    <div style="background:#111;padding:24px;">
-      <p style="margin:0;color:#ff6b00;font-size:12px;letter-spacing:2px;text-transform:uppercase;">SoundzGood Whitsundays</p>
-      <h1 style="margin:6px 0 0;color:#fff;font-size:22px;">${esc(w.heading)}</h1>
-    </div>
-    <div style="padding:24px;">
-      <p style="margin:0 0 16px;font-size:15px;color:#111;line-height:1.6;white-space:pre-wrap;">${esc(w.message)}</p>
-      ${changesTable(w.changes)}
-      ${
-          pay.full
-              ? `<div style="background:#ecfdf3;border:1px solid #abefc6;border-radius:10px;padding:16px 20px;margin:0 0 20px;text-align:center;">
-        <p style="margin:0 0 4px;font-size:12px;letter-spacing:1px;text-transform:uppercase;color:#067647;">Paid in full</p>
-        <p style="margin:0;font-size:28px;font-weight:bold;color:#067647;">&#10003; ${esc(money(pay.paid))}</p>
-        <p style="margin:6px 0 0;font-size:13px;color:#555;">Thank you &mdash; nothing more to pay.</p>
-      </div>`
-              : `<div style="background:#fff7ef;border:1px solid #ffd9b3;border-radius:10px;padding:16px 20px;margin:0 0 20px;text-align:center;">
-        <p style="margin:0 0 4px;font-size:12px;letter-spacing:1px;text-transform:uppercase;color:#b25b00;">${pay.paid ? 'Balance owing' : 'Total (incl GST)'}</p>
-        <p style="margin:0;font-size:28px;font-weight:bold;color:#111;">${esc(money(pay.paid ? pay.owing : q.totalCents))}</p>
-        ${pay.paid ? '<p style="margin:6px 0 0;font-size:13px;color:#555;">Total ' + esc(money(q.totalCents)) + ' &middot; Paid ' + esc(money(pay.paid)) + '</p>' : ''}
-      </div>`
-      }
-      ${opts.pdf ? '<p style="margin:0 0 16px;font-size:14px;color:#555;text-align:center;">Your invoice is attached as a PDF.</p>' : ''}
-      <p style="text-align:center;margin:0 0 22px;">
-        <a href="${esc(link)}" style="display:inline-block;background:#ff6b00;color:#fff;text-decoration:none;font-weight:bold;font-size:15px;padding:13px 26px;border-radius:10px;">${verb} &rarr;</a>
-      </p>
-      ${
-          how
-              ? `<p style="margin:0 0 6px;font-size:15px;font-weight:bold;color:#111;">To accept your quote:</p>
-      <ol style="margin:0 0 10px;padding-left:22px;font-size:14px;color:#111;line-height:1.7;">${how.steps.map((t) => '<li>' + t + '</li>').join('')}</ol>
-      <p style="margin:0 0 20px;font-size:14px;color:#555;line-height:1.6;">${how.after}</p>`
-              : ''
-      }
-      ${
-          (q.customer || {}).eventType === 'sale'
-              ? ''
-              : `<div style="border:1px solid #eee;border-radius:10px;padding:14px 18px;margin:0 0 20px;">
-        <p style="margin:0 0 4px;font-size:15px;font-weight:bold;color:#111;">Share the itemised gear list</p>
-        <p style="margin:0 0 10px;font-size:13px;color:#555;line-height:1.5;">It lists the exact make and model of everything we&rsquo;re supplying &mdash; amps, in-ears, microphones and cables. Add your venue manager, event coordinator, band or tech and we&rsquo;ll email it to them when you accept your quote, and again 3 days before your event.</p>
-        <a href="${esc(link)}#qp-team" style="color:#ff6b00;font-weight:bold;font-size:14px;text-decoration:none;">Add your team &rarr;</a>
-      </div>`
-      }
-      <p style="margin:0 0 20px;font-size:15px;color:#111;line-height:1.6;">
-        Any questions, just reply to this email.<br><br>
-        Cheers,<br>Max<br>SoundzGood Whitsundays &middot; 0422 393 022
-      </p>
-      <p style="margin:0;font-size:13px;color:#666;line-height:1.6;">
-        Or paste this link into your browser:<br>
-        <a href="${esc(link)}" style="color:#ff6b00;word-break:break-all;">${esc(link)}</a>
-      </p>
-    </div>
-    <div style="padding:18px 24px;background:#fafafa;border-top:1px solid #eee;">
-      <p style="margin:0;font-size:12px;color:#777;">
-        ${esc(SELLER.name)}${SELLER.legal ? ' &middot; ' + esc(SELLER.legal) : ''}${SELLER.abn ? ' &middot; ABN ' + esc(SELLER.abn) : ''}<br>
-        34a Williams St, Bowen QLD 4805<br>
-        ${esc(SELLER.email)} &middot; ${esc(SELLER.site)}
-      </p>
-    </div>
-  </div>
-</body></html>`;
+    const isInv = q.kind === 'invoice';
+    const ref = isInv ? q.invoiceNumber || q.number : q.number;
+    const verb = pay.paid > 0 ? 'View your ' + docLabel(q) : isInv ? 'View invoice &amp; payment details' : 'View &amp; accept your quote';
+    const amount = pay.full
+        ? {
+              label: 'Paid in full',
+              amount: '\u2713 ' + money(pay.paid),
+              amountColor: '#067647',
+              sub: 'Thank you &mdash; nothing more to pay.'
+          }
+        : pay.paid
+          ? {
+                label: 'Balance owing',
+                amount: money(pay.owing),
+                sub: 'Total ' + esc(money(q.totalCents)) + ' &middot; Paid ' + esc(money(pay.paid))
+            }
+          : { label: (isInv ? 'Invoice' : 'Quote') + ' total', amount: money(q.totalCents), sub: 'Including GST' };
+    const body =
+        L.para(w.message) +
+        changesTable(w.changes) +
+        L.card({
+            ...amount,
+            ref,
+            note: opts.pdf ? 'PDF copy attached.' : '',
+            title: (q.customer && q.customer.eventName) || '',
+            button: { url: link, text: verb }
+        }) +
+        (how
+            ? `<p style="margin:0 0 8px;font-size:15px;font-weight:700;">To accept your quote</p>
+      <ol style="margin:0 0 12px;padding-left:20px;font-size:14px;color:${L.SOFT};line-height:1.8;">${how.steps.map((t) => '<li>' + t + '</li>').join('')}</ol>
+      ${L.small(how.after)}<div style="height:16px;"></div>`
+            : '') +
+        ((q.customer || {}).eventType === 'sale'
+            ? ''
+            : L.section({
+                  icon: '&#128101;',
+                  title: 'Share your equipment list',
+                  body:
+                      L.small(
+                          'Add your venue manager, event coordinator, band or technicians to receive a detailed list of the equipment we&rsquo;re supplying, including makes and models.'
+                      ) +
+                      L.small(
+                          q.acceptedAt || isInv
+                              ? 'We&rsquo;ll send it 3 days before your event.'
+                              : 'We&rsquo;ll send it when your quote is accepted and again 3 days before your event.'
+                      ),
+                  link: { url: link + '#qp-team', text: 'Add your team' }
+              }));
+    const legal =
+        esc(SELLER.name) +
+        (SELLER.legal ? ' &middot; ' + esc(SELLER.legal) : '') +
+        (SELLER.abn ? ' &middot; ABN ' + esc(SELLER.abn) : '') +
+        '<br>34a Williams St, Bowen QLD 4805 &middot; 0422 393 022<br>' +
+        esc(SELLER.email) +
+        ' &middot; ' +
+        esc(SELLER.site);
+    return L.page({ label: isInv ? 'Invoice' : 'Quote', body, legal });
 }
 
 function text(q, link, opts = {}) {
