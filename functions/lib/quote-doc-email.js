@@ -78,11 +78,39 @@ function wording(q, opts = {}) {
                 ? `Hi ${who},${changed}`
                 : `Hi ${who},
 
-Your ${opts.updated ? 'updated ' : ''}${docLabel(q)} is ready to view${q.kind === 'invoice' || q.acceptedAt ? '' : ' and accept'} online.`,
+${introText(q, opts)}`,
             3000
         ),
         changes: ch
     };
+}
+
+/*  The default email words: thanks, what the document is for and when,
+    and how to pay or accept. Staff can still change them in Preview & send. */
+function introText(q, opts = {}) {
+    const c = q.customer || {};
+    const label = (opts.updated ? 'updated ' : '') + docLabel(q);
+    const job = c.eventName ? ' for ' + c.eventName : '';
+    const when = c.eventDate ? ' on ' + c.eventDate : '';
+    const pay = payState(q);
+    if (q.kind === 'invoice') {
+        const how = pay.full
+            ? "It's paid in full, so there's nothing more to pay - it's just for your records."
+            : 'You can view it and pay online by bank transfer or card using the button below.';
+        return `Thank you for your business.
+
+Your ${label}${job}${when} is ready. ${how}
+
+Thanks again for choosing SoundzGood - we look forward to working with you again.`;
+    }
+    const how = q.acceptedAt
+        ? 'You can view it online using the button below.'
+        : 'You can view and accept it online using the button below.';
+    return `Thank you for considering SoundzGood.
+
+Your ${label}${job}${when} is ready. ${how}
+
+We look forward to working with you.`;
 }
 
 /*  "Emma WHYBIRD" -> "Emma"; a business name ("Grand View Hotel - Bowen") stays whole. */
@@ -183,6 +211,7 @@ function html(q, link, opts = {}) {
             ref,
             note: opts.pdf ? 'PDF copy attached.' : '',
             title: (q.customer && q.customer.eventName) || '',
+            when: (q.customer && q.customer.eventDate) || '',
             button: { url: link, text: verb }
         }) +
         (how

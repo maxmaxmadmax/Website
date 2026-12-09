@@ -46,7 +46,7 @@ function para(text) {
     return `<p style="margin:0 0 24px;font-size:15px;line-height:1.6;color:${INK};white-space:pre-wrap;">${esc(text)}</p>`;
 }
 
-/*  The grey money card. o = { label, ref, amount, amountColor, sub, note, title, button: {url, text} } */
+/*  The grey money card. o = { label, ref, amount, amountColor, sub, note, title, when (event date), button: {url, text} } */
 function card(o) {
     return `<div style="background:${CARD};border-radius:14px;padding:24px 20px;margin:0 0 32px;">
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
@@ -57,7 +57,8 @@ function card(o) {
       ${o.sub ? `<div style="font-size:13px;color:${SOFT};">${o.sub}</div>` : ''}
       ${o.note ? `<div style="font-size:13px;color:${SOFT};margin-top:4px;">${o.note}</div>` : ''}
       <div style="border-top:1px solid #dddad5;margin:22px 0 18px;"></div>
-      ${o.title ? `<p style="margin:0 0 14px;font-size:15px;font-weight:700;color:${INK};">${esc(o.title)}</p>` : ''}
+      ${o.title ? `<p style="margin:0 0 ${o.when ? 2 : 14}px;font-size:15px;font-weight:700;color:${INK};">${esc(o.title)}</p>` : ''}
+      ${o.when ? `<p style="margin:0 0 14px;font-size:14px;color:${SOFT};">${esc(o.when)}</p>` : ''}
       ${o.button ? button(o.button.url, o.button.text) : ''}
     </div>`;
 }
