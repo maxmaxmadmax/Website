@@ -9,7 +9,7 @@
    state and the helpers (esc, attr, money) and wires the clicks.
    ========================================================================== */
 
-import { SPONSOR_LEVELS } from '../site/sponsor-data.js?v=953';
+import { SPONSOR_LEVELS } from '../site/sponsor-data.js?v=954';
 
 const LEVEL = Object.fromEntries(SPONSOR_LEVELS.map((l) => [l.key, l]));
 
@@ -347,7 +347,11 @@ export function eventCardHtml(ctx) {
     const lines = f ? budgetLines({ budget: ctx.budget || [] }, f) : [];
     const t = budgetTotals(lines);
     const revenue = f ? f.vendorCents + f.sponsorYes : 0;
-    const expenses = t.actualOut;
+    /*  EXPENSES: each cost counts its Actual once it's typed in, until then its
+      Planned amount - so the card shows the planned costs from day one (Max, 9 Dec 2026). */
+    const costs = lines.filter((l) => l.kind !== 'income');
+    const expenses = costs.reduce((n, l) => n + (l.actualCents || l.plannedCents || 0), 0);
+    const stillPlanned = costs.some((l) => !l.actualCents && l.plannedCents);
     const profit = revenue - expenses;
     const poster = posterOf(ev);
     const grp = eventGroup(ev);
@@ -382,7 +386,7 @@ export function eventCardHtml(ctx) {
 
         <div class="ev-banner-money">
           <div class="ev-money is-in"><span>Revenue</span><b>${f ? esc(money(revenue)) : '&mdash;'}</b><small>${f ? esc(money(f.vendorCents)) + ' vendors &middot; ' + esc(money(f.sponsorYes)) + ' sponsors' : 'open the event to see'}</small></div>
-          <div class="ev-money is-out"><span>Expenses</span><b>${hasBudget ? esc(money(expenses)) : '&mdash;'}</b><small>${hasBudget ? 'of ' + esc(money(t.plannedOut)) + ' planned' : 'no budget yet'}</small></div>
+          <div class="ev-money is-out"><span>Expenses</span><b>${hasBudget ? esc(money(expenses)) : '&mdash;'}</b><small>${hasBudget ? (stillPlanned ? esc(money(t.actualOut)) + ' spent &middot; rest planned' : 'all spent') : 'no budget yet'}</small></div>
           <div class="ev-money ${profitTone}"><span>Profit</span><b>${hasBudget ? esc(money(profit)) : '&mdash;'}</b><small>${hasBudget ? 'revenue minus expenses' : ''}</small></div>
         </div>
 
