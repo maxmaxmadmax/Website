@@ -37,7 +37,9 @@ async function printRules() {
     // No Terms & Conditions in the PDF (Max, 18 Nov 2026) - they stay on the online page.
     return (
         rules +
-        '#quote-root > :not(.qp-hero) { padding-left: 12mm; padding-right: 12mm; box-sizing: border-box; } .qv-foot, .qp-terms { display: none !important; } #quote-root, #quote-root > :last-child, .qv-doc, .qv-pay { margin-bottom: 0 !important; padding-bottom: 0 !important; } .qp-hero, .qp-invest { break-after: auto !important; } html, body { overflow: hidden !important; }'
+        '#quote-root > :not(.qp-hero) { padding-left: 12mm; padding-right: 12mm; box-sizing: border-box; } .qv-foot, .qp-terms { display: none !important; } #quote-root, #quote-root > :last-child, .qv-doc, .qv-pay { margin-bottom: 0 !important; padding-bottom: 0 !important; } .qp-hero, .qp-invest { break-after: auto !important; } html, body { overflow: hidden !important; }' +
+        // the tax invoice page starts a little lower, so its logo never peeks onto the page above (Max, 9 Dec 2026)
+        ' .qv-doc > :first-child { margin-top: 5mm !important; }'
     );
 }
 
