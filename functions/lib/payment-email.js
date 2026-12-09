@@ -188,7 +188,7 @@ function renderReceipt(q, site, r) {
     const d = dues(q);
     const rows = [
         ['Paid ' + prettyDay(r.day), money(r.cents)],
-        ['Paid by', r.method === 'card' ? 'Card' : 'Bank transfer'],
+        ['Paid by', r.method === 'card' ? 'Card' : r.method === 'cash' ? 'Cash' : 'Bank transfer'],
         ['Invoice', ref],
         ...(q.customer && q.customer.poNumber ? [['PO number', q.customer.poNumber]] : []),
         ['Total', money(d.total) + ' - paid so far ' + money(d.paid)]

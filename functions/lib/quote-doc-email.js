@@ -243,7 +243,8 @@ function text(q, link, opts = {}) {
         ...(() => {
             const pay = payState(q);
             if (pay.full) return [`PAID IN FULL: ${money(pay.paid)} - thank you, nothing more to pay.`];
-            if (pay.paid) return [`Total (incl GST): ${money(q.totalCents)}`, `Paid: ${money(pay.paid)}`, `Balance owing: ${money(pay.owing)}`];
+            if (pay.paid)
+                return [`Total (incl GST): ${money(q.totalCents)}`, `Paid: ${money(pay.paid)}`, `Balance owing: ${money(pay.owing)}`];
             return [`Total (incl GST): ${money(q.totalCents)}`];
         })(),
         '',

@@ -349,7 +349,8 @@ exports.adminRecordPayment = onCall({ secrets: [SMTP_USER, SMTP_PASS] }, async (
     }
     if (!q.crewToken) update.crewToken = crypto.randomBytes(16).toString('hex');
     await ref.update(update);
-    await autoReceipt(ref.id, after - before, update.paymentMethod, true); // "payment received"
+    const method = (request.data || {}).method === 'cash' ? 'cash' : update.paymentMethod; // the popup's "Paid by"
+    await autoReceipt(ref.id, after - before, method, true); // "payment received"
     await autoGearOnDeposit(ref.id); // first money in: pick list out (once per job)
     return { ok: true, full, invoiceNumber: update.invoiceNumber || q.invoiceNumber || '' };
 });

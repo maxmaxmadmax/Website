@@ -951,7 +951,11 @@ async function autoReceipt(id, cents, method, fromAdmin) {
         const end = (q.hire && (q.hire.endDate || q.hire.startDate)) || '';
         if (fromAdmin && /^\d{4}-\d{2}-\d{2}$/.test(end) && end < brisbaneTodayISO()) return;
         const { sendReceiptEmail } = require('./lib/payment-email');
-        const out = await sendReceiptEmail(q, SITE_URL, { cents, day: brisbaneTodayISO(), method: method === 'card' ? 'card' : 'bank' });
+        const out = await sendReceiptEmail(q, SITE_URL, {
+            cents,
+            day: brisbaneTodayISO(),
+            method: ['card', 'cash'].includes(method) ? method : 'bank'
+        });
         if (out.sent) await ref.update({ lastReceiptAt: FieldValue.serverTimestamp(), receiptCount: FieldValue.increment(1) });
     } catch (err) {
         logger.error('receipt email', { id, err: err && err.message });

@@ -535,23 +535,92 @@ function wireQuoteList() {
             const paid = Math.round(d.amountPaidCents || 0);
             const owing = Math.max(0, total - paid);
             const deposit = Number.isFinite(d.depositCents) ? d.depositCents : Math.round(total / 2);
-            const guess = !paid && !d.payFull ? Math.min(deposit, owing) : owing;
-            const typed = window.prompt(
-                'Payment received for ' +
-                    label(d) +
-                    '\n\nTotal ' +
-                    money(total) +
-                    ' · paid so far ' +
-                    money(paid) +
-                    ' · owing ' +
-                    money(owing) +
-                    '\n\nAmount received ($):',
-                (guess / 100).toFixed(2)
+            const showDeposit = !paid && !d.payFull && deposit > 0 && deposit < owing;
+            const guess = showDeposit ? deposit : owing;
+            // the popup: what's owing, quick amounts, how it was paid, and what's left after
+            const box = document.createElement('div');
+            box.innerHTML = `
+    <div class="ad-scrim"></div>
+    <div class="ad-modal rp-modal" role="dialog" aria-label="Record a payment">
+      <form>
+        <header class="ad-modal-head">
+          <h2>Record a payment</h2>
+          <button type="button" class="ad-drawer-close" data-rp-close aria-label="Close">&times;</button>
+        </header>
+        <div class="ad-modal-body">
+          <p class="rp-who">${esc(label(d))} <span>${esc(d.invoiceNumber || d.number || '')}</span></p>
+          <div class="rp-sums">
+            <div><span>Total</span><b>${money(total)}</b></div>
+            <div><span>Paid so far</span><b>${money(paid)}</b></div>
+            <div class="rp-owing"><span>Owing</span><b>${money(owing)}</b></div>
+          </div>
+          <label>How much came in?</label>
+          <div class="rp-quick">
+            ${showDeposit ? '<button type="button" class="rp-chip" data-rp-amt="' + deposit + '">Deposit ' + money(deposit) + '</button>' : ''}
+            <button type="button" class="rp-chip" data-rp-amt="${owing}">Full balance ${money(owing)}</button>
+          </div>
+          <div class="rp-amt"><span>$</span><input type="text" inputmode="decimal" id="rp-amt" value="${(guess / 100).toFixed(2)}" /></div>
+          <label>Paid by</label>
+          <div class="rp-quick rp-method">
+            <button type="button" class="rp-chip is-on" data-rp-method="bank">Bank transfer</button>
+            <button type="button" class="rp-chip" data-rp-method="cash">Cash</button>
+          </div>
+          <p class="rp-after" id="rp-after"></p>
+        </div>
+        <footer class="ad-modal-foot">
+          <button type="button" class="ad-btn" data-rp-close>Cancel</button>
+          <button type="submit" class="ad-btn ad-btn-primary" id="rp-save">Record payment</button>
+        </footer>
+      </form>
+    </div>`;
+            document.body.appendChild(box);
+            const amt = box.querySelector('#rp-amt');
+            let method = 'bank';
+            const centsOf = () => Math.round(Number(String(amt.value).replace(/[$,\s]/g, '')) * 100);
+            // live: what's left after this payment
+            const redraw = () => {
+                const c = centsOf();
+                const left = owing - c;
+                const out = box.querySelector('#rp-after');
+                out.className = 'rp-after' + (c > 0 && left <= 0 ? ' is-full' : '');
+                out.textContent = !(c > 0)
+                    ? 'Enter the amount received.'
+                    : left <= 0
+                      ? '✓ Paid in full'
+                      : 'Still owing after this: ' + money(left);
+                box.querySelectorAll('[data-rp-amt]').forEach((b) => b.classList.toggle('is-on', Number(b.dataset.rpAmt) === c));
+                box.querySelector('#rp-save').textContent = c > 0 ? 'Record ' + money(c) : 'Record payment';
+            };
+            const close = () => box.remove();
+            amt.addEventListener('input', redraw);
+            box.querySelectorAll('[data-rp-close]').forEach((b) => b.addEventListener('click', close));
+            box.querySelector('.ad-scrim').addEventListener('click', close);
+            box.addEventListener('keydown', (e) => e.key === 'Escape' && close());
+            box.querySelectorAll('[data-rp-amt]').forEach((b) =>
+                b.addEventListener('click', () => {
+                    amt.value = (Number(b.dataset.rpAmt) / 100).toFixed(2);
+                    redraw();
+                })
             );
-            if (typed == null) return;
-            const cents = Math.round(Number(String(typed).replace(/[$,\s]/g, '')) * 100);
-            if (!(cents > 0)) return window.alert('That amount does not look right.');
-            await run('adminRecordPayment', { id, cents }, 'Could not record the payment.');
+            box.querySelectorAll('[data-rp-method]').forEach((b) =>
+                b.addEventListener('click', () => {
+                    method = b.dataset.rpMethod;
+                    box.querySelectorAll('[data-rp-method]').forEach((x) => x.classList.toggle('is-on', x === b));
+                })
+            );
+            box.querySelector('form').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const cents = centsOf();
+                if (!(cents > 0)) return amt.focus();
+                const btn = box.querySelector('#rp-save');
+                btn.disabled = true;
+                btn.textContent = 'Saving…';
+                await run('adminRecordPayment', { id, cents, method }, 'Could not record the payment.');
+                close();
+            });
+            redraw();
+            amt.focus();
+            amt.select();
         },
         // the dashboard's crew picker - saves to the job, so both pages show it
         crew(id) {
