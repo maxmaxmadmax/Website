@@ -513,11 +513,11 @@ async function gigSync(bookingId, opts = {}) {
             address: cust.address || '',
             /* ONCE THE QUOTE EXISTS, ITS OWN CONTACT DETAILS STAY: edits made on the
          quote, or by the customer on the details form, are not overwritten from
-         the Customers list when it is rebuilt. */
+         the Customers list when it is rebuilt. Blank boxes still fill from the profile. */
             ...(ex && ex.customer
                 ? ['name', 'business', 'email', 'ccEmail', 'phone', 'address', 'dayContact', 'customerNotes', 'gearEmails'].reduce(
                       (o, k) => {
-                          if (ex.customer[k] != null) o[k] = ex.customer[k];
+                          if (ex.customer[k]) o[k] = ex.customer[k];
                           return o;
                       },
                       {}

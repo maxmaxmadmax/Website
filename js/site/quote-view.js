@@ -24,15 +24,16 @@
 
 /* ---------- 1  Setup ---------- */
 
-import { TERMS, TERMS_INTRO, termBodyHtml } from './terms-data.js?v=951';
-import { DJ_TERMS, DJ_TERMS_INTRO } from './dj-terms-data.js?v=951'; // DJ / entertainment quotes
-import { firebaseConfig, functionsRegion, isFirebaseConfigured } from './firebase-config.js?v=951';
+import { TERMS, TERMS_INTRO, termBodyHtml } from './terms-data.js?v=952';
+import { DJ_TERMS, DJ_TERMS_INTRO } from './dj-terms-data.js?v=952'; // DJ / entertainment quotes
+import { firebaseConfig, functionsRegion, isFirebaseConfigured } from './firebase-config.js?v=952';
 
 const SDK = 'https://www.gstatic.com/firebasejs/10.14.1';
 
 const SELLER = {
     name: 'SoundzGood Whitsundays',
     legal: 'a trading name of Bindi Co Pty Ltd',
+    business: 'Bindi Co Pty Ltd',
     abn: '49 700 595 348',
     email: 'info@soundzgood.com.au',
     phone: '0422 393 022',
@@ -691,6 +692,18 @@ function render(q) {
     const proposal = !isInvoice;
     const ref = isInvoice ? q.invoiceNumber || q.number : q.number;
     const c = q.customer || {};
+    /*  FROM and BILL TO line up row by row (name, business, address, phone,
+      email, website), so each phone sits beside the other phone.       */
+    const partyRows = [
+        [SELLER.name, c.name],
+        [SELLER.business, c.business],
+        [SELLER.address, c.address],
+        [SELLER.phone, c.phone],
+        [SELLER.email, c.email],
+        [SELLER.site, c.website]
+    ].filter((r) => r[0] || r[1]);
+    const partyLines = (i) =>
+        partyRows.map((r, n) => (r[i] ? (n ? esc(r[i]) : '<strong>' + esc(r[i]) + '</strong>') : '&nbsp;')).join('<br>');
     const days = Math.max(1, Math.round((q.hire && q.hire.days) || 1));
     const totals = quoteTotals(q, days);
     const doc = documentLayout(q, days);
@@ -729,11 +742,11 @@ function render(q) {
       <div class="qv-parties">
         <div>
           <h3>From</h3>
-          <p><strong>${esc(SELLER.name)}</strong><br>${esc(SELLER.address)}<br>${esc(SELLER.phone)}<br>${esc(SELLER.email)}<br>${esc(SELLER.site)}</p>
+          <p>${partyLines(0)}</p>
         </div>
         <div>
           <h3>${isInvoice ? 'Bill to' : 'Prepared for'}</h3>
-          <p>${c.name ? '<strong>' + esc(c.name) + '</strong><br>' : ''}${c.business ? esc(c.business) + '<br>' : ''}${c.address ? esc(c.address) + '<br>' : ''}${c.phone ? esc(c.phone) + '<br>' : ''}${c.email ? esc(c.email) : ''}</p>
+          <p>${partyLines(1)}</p>
         </div>
         <div>
           <h3>Job</h3>
