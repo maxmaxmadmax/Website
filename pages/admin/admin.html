@@ -6,6 +6,11 @@ permalink: /admin.html
 <html lang="en">
     <head>
         <meta charset="UTF-8" />
+        <!-- never leave a sign-in email or password in the address bar
+             (a form sent before the page's code loaded puts them there) -->
+        <script>
+            if (/[?&](username|password)=/.test(location.search)) history.replaceState(null, '', location.pathname + location.hash);
+        </script>
         <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 
         <title>SoundzGood Admin</title>
@@ -17,37 +22,37 @@ permalink: /admin.html
 
         <!-- Admin styles only (the public site css is kept out so the two never clash).
      core = the look every page shares; the rest = one file per feature, only its own bits. -->
-        <link rel="stylesheet" href="css/admin/core.css?v=954" />
-        <link rel="stylesheet" href="css/admin/map.css?v=954" />
-        <link rel="stylesheet" href="css/admin/entertainment.css?v=954" />
-        <link rel="stylesheet" href="css/admin/quotes.css?v=954" />
-        <link rel="stylesheet" href="css/admin/inventory.css?v=954" />
-        <link rel="stylesheet" href="css/admin/packages.css?v=954" />
-        <link rel="stylesheet" href="css/admin/leads.css?v=954" />
-        <link rel="stylesheet" href="css/admin/customers.css?v=954" />
-        <link rel="stylesheet" href="css/admin/messages.css?v=954" />
-        <link rel="stylesheet" href="css/admin/dashboard.css?v=954" />
-        <link rel="stylesheet" href="css/admin/events.css?v=954" />
-        <link rel="stylesheet" href="css/admin/sponsors.css?v=954" />
+        <link rel="stylesheet" href="css/admin/core.css?v=955" />
+        <link rel="stylesheet" href="css/admin/map.css?v=955" />
+        <link rel="stylesheet" href="css/admin/entertainment.css?v=955" />
+        <link rel="stylesheet" href="css/admin/quotes.css?v=955" />
+        <link rel="stylesheet" href="css/admin/inventory.css?v=955" />
+        <link rel="stylesheet" href="css/admin/packages.css?v=955" />
+        <link rel="stylesheet" href="css/admin/leads.css?v=955" />
+        <link rel="stylesheet" href="css/admin/customers.css?v=955" />
+        <link rel="stylesheet" href="css/admin/messages.css?v=955" />
+        <link rel="stylesheet" href="css/admin/dashboard.css?v=955" />
+        <link rel="stylesheet" href="css/admin/events.css?v=955" />
+        <link rel="stylesheet" href="css/admin/sponsors.css?v=955" />
         <!-- The DJ list for the Friday Nights panel (same roster as the entertainment page). -->
-        <script src="js/site/roster.js?v=954" defer></script>
+        <script src="js/site/roster.js?v=955" defer></script>
         <!-- The admin code: boot.js (the one module) then one plain script per feature, in this order. -->
-        <script src="js/site/old-pictures.js?v=954" defer></script>
-        <script type="module" src="js/admin/boot.js?v=954"></script>
-        <script src="js/admin/core.js?v=954" defer></script>
-        <script src="js/admin/vendors.js?v=954" defer></script>
-        <script src="js/admin/map.js?v=954" defer></script>
-        <script src="js/admin/events.js?v=954" defer></script>
-        <script src="js/admin/settings.js?v=954" defer></script>
-        <script src="js/admin/entertainment.js?v=954" defer></script>
-        <script src="js/admin/messages-dashboard.js?v=954" defer></script>
-        <script src="js/admin/inventory.js?v=954" defer></script>
-        <script src="js/admin/quotes.js?v=954" defer></script>
-        <script src="js/admin/packages.js?v=954" defer></script>
-        <script src="js/admin/crew.js?v=954" defer></script>
-        <script src="js/admin/customers.js?v=954" defer></script>
-        <script src="js/admin/leads.js?v=954" defer></script>
-        <script src="js/admin/lead-rating.js?v=954" defer></script>
+        <script src="js/site/old-pictures.js?v=955" defer></script>
+        <script type="module" src="js/admin/boot.js?v=955"></script>
+        <script src="js/admin/core.js?v=955" defer></script>
+        <script src="js/admin/vendors.js?v=955" defer></script>
+        <script src="js/admin/map.js?v=955" defer></script>
+        <script src="js/admin/events.js?v=955" defer></script>
+        <script src="js/admin/settings.js?v=955" defer></script>
+        <script src="js/admin/entertainment.js?v=955" defer></script>
+        <script src="js/admin/messages-dashboard.js?v=955" defer></script>
+        <script src="js/admin/inventory.js?v=955" defer></script>
+        <script src="js/admin/quotes.js?v=955" defer></script>
+        <script src="js/admin/packages.js?v=955" defer></script>
+        <script src="js/admin/crew.js?v=955" defer></script>
+        <script src="js/admin/customers.js?v=955" defer></script>
+        <script src="js/admin/leads.js?v=955" defer></script>
+        <script src="js/admin/lead-rating.js?v=955" defer></script>
         <!-- AUTO-UPDATE: on open (and when the tab comes back) check for a newer version and reload once. -->
         <script>
             (function () {
@@ -88,7 +93,7 @@ permalink: /admin.html
      what protects this, not the address - see js/admin/.
      ========================================================================== -->
         <div class="ad-gate" id="ad-gate">
-            <form class="ad-gate-card" id="ad-login">
+            <form class="ad-gate-card" id="ad-login" method="post" action="#">
                 <p class="ad-gate-brand">SoundzGood</p>
                 <h1>Admin</h1>
                 <p class="ad-gate-sub">Staff only.</p>
