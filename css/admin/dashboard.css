@@ -274,6 +274,75 @@
     color: var(--ad-muted);
     margin-top: 4px;
 }
+/* event card + chart side by side along the bottom */
+.db-foot {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+    gap: 16px;
+}
+.db-foot .db-panel {
+    margin-bottom: 0;
+}
+
+/* ONE SCREEN on a computer (same idea as Leads/Inventory): the page never
+   scrolls; the To-dos and Next 30 days panels scroll inside themselves.
+   Phones and short screens keep normal scrolling. */
+@media (min-width: 1100px) and (min-height: 640px) {
+    body.ad-fit-db .ad-shell {
+        height: 100vh;
+        height: 100svh;
+        min-height: 0;
+        overflow: hidden;
+    }
+    body.ad-fit-db .ad-main {
+        min-height: 0;
+        overflow: hidden;
+    }
+    .ad-desk.is-db {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        overflow: hidden;
+        padding: 14px 22px;
+    }
+    .ad-desk.is-db .db {
+        flex: 1 1 auto;
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        max-width: none;
+        padding: 0;
+    }
+    .ad-desk.is-db .db-head {
+        margin-bottom: 12px;
+    }
+    .ad-desk.is-db .ad-tiles {
+        margin-bottom: 12px;
+    }
+    .ad-desk.is-db .db-cols {
+        flex: 1 1 auto;
+        min-height: 0;
+        margin-bottom: 12px;
+        align-items: stretch;
+    }
+    .ad-desk.is-db .db-cols .db-panel {
+        min-height: 0;
+        overflow-y: auto;
+    }
+    .ad-desk.is-db .db-foot .db-panel {
+        padding: 12px 16px;
+    }
+    .ad-desk.is-db .db-chart {
+        height: 96px;
+        padding-top: 12px;
+    }
+    .ad-desk.is-db .db-event-grid .db-stat-num {
+        font-size: 20px;
+    }
+    .ad-desk.is-db .db-event-links {
+        margin-top: 8px;
+    }
+}
 
 @media (max-width: 1100px) {
     .db-cols {

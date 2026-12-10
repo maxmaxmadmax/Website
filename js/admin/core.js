@@ -1065,6 +1065,9 @@ function render() {
     // Inventory too: one screen tall, only the item list scrolls
     desk.classList.toggle('is-inv', state.view === 'inventory');
     document.body.classList.toggle('ad-fit-inv', state.view === 'inventory');
+    // Dashboard too: one screen, the to-dos and jobs scroll inside their panels
+    desk.classList.toggle('is-db', state.view === 'dashboard');
+    document.body.classList.toggle('ad-fit-db', state.view === 'dashboard');
     // Lead Rating runs full-screen on a phone, like an app
     document.body.classList.toggle('ad-rate-app', state.view === 'leadRate');
     // ...and only there, pinch / double-tap zoom is locked so it feels like an app
