@@ -1,6 +1,6 @@
 /* ==========================================================================
-   ESTIMATE BOT - the price-guide chat on the services, hire and event-story
-   pages. A button-led chat: event type, size, venue, days, times, town,
+   ESTIMATE BOT - the price-guide chat on every hire page (services, hire, island,
+   wedding) and the event-story pages. A button-led chat: event type, size, venue, days, times, town,
    access, extras and support, then contact details and a price range.
 
    The browser never prices anything: submitBotQuote (server) matches a
@@ -15,7 +15,7 @@
    MOUNT       the floating launcher and the chat panel
    ========================================================================== */
 
-import { firebaseConfig, functionsRegion, isFirebaseConfigured } from './firebase-config.js?v=960';
+import { firebaseConfig, functionsRegion, isFirebaseConfigured } from './firebase-config.js?v=961';
 
 const SDK = 'https://www.gstatic.com/firebasejs/10.14.1';
 const esc = window.SG.esc;

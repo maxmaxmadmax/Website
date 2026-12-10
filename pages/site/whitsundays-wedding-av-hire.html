@@ -40,7 +40,7 @@ permalink: /whitsundays-wedding-av-hire.html
                 "@type": "Service",
                 "serviceType": "Wedding audio visual and production hire",
                 "name": "Wedding AV & Production Hire - Whitsundays",
-                "description": "Sound, lighting, staging, LED screens, DJs and technical crew for weddings across the Whitsundays, including Airlie Beach, the Whitsunday Islands and beach ceremonies. Based in Bowen.",
+                "description": "Sound, lighting, staging, LED screens, DJs and crew for weddings across the Whitsundays - Airlie Beach, the islands and beach ceremonies. One team for the whole day. Based in Bowen.",
                 "url": "https://www.soundzgood.com.au/whitsundays-wedding-av-hire",
                 "image": "https://www.soundzgood.com.au/data/images/services/weddings.webp",
                 "provider": {
@@ -64,7 +64,6 @@ permalink: /whitsundays-wedding-av-hire.html
                     { "@type": "Place", "name": "Whitsunday Islands" },
                     { "@type": "Place", "name": "Daydream Island" },
                     { "@type": "Place", "name": "Hayman Island" },
-                    { "@type": "Place", "name": "Hamilton Island" },
                     { "@type": "Place", "name": "Whitehaven Beach" },
                     { "@type": "Place", "name": "Bowen" }
                 ]
@@ -80,50 +79,22 @@ permalink: /whitsundays-wedding-av-hire.html
                     {
                         "@type": "Question",
                         "name": "Do you provide wedding AV hire in Airlie Beach?",
-                        "acceptedAnswer": {
-                            "@type": "Answer",
-                            "text": "Yes. We can supply sound, lighting, staging, LED screens, DJs and crew for weddings in Airlie Beach, Cannonvale and across the Whitsundays."
-                        }
+                        "acceptedAnswer": { "@type": "Answer", "text": "Yes - sound, lighting, staging, LED screens, DJs and crew across the Whitsundays." }
                     },
                     {
                         "@type": "Question",
-                        "name": "Can you do a beach wedding ceremony with no power?",
-                        "acceptedAnswer": {
-                            "@type": "Answer",
-                            "text": "Yes. For ceremonies at locations without power, we can provide battery-powered PA systems and wireless microphones for your vows, readings and music."
-                        }
+                        "name": "Can you do a beach ceremony with no power?",
+                        "acceptedAnswer": { "@type": "Answer", "text": "Yes - battery-powered PA and wireless microphones." }
                     },
                     {
                         "@type": "Question",
-                        "name": "Can you handle a large wedding reception with a stage and LED screen?",
-                        "acceptedAnswer": {
-                            "@type": "Answer",
-                            "text": "Yes. We can supply staging, larger PA systems, event lighting and LED screens for bigger receptions and marquee weddings, with crew to set up, run and pack down."
-                        }
+                        "name": "Do you do island weddings?",
+                        "acceptedAnswer": { "@type": "Answer", "text": "We can arrange AV for selected island locations. Larger equipment may require barge transport." }
                     },
                     {
                         "@type": "Question",
-                        "name": "Do you do island weddings in the Whitsundays?",
-                        "acceptedAnswer": {
-                            "@type": "Answer",
-                            "text": "We can arrange AV for selected island locations. Smaller equipment can travel by boat depending on the location and access. Larger equipment such as staging and LED screens may require barge transport."
-                        }
-                    },
-                    {
-                        "@type": "Question",
-                        "name": "Can we book a wedding DJ and the AV together?",
-                        "acceptedAnswer": {
-                            "@type": "Answer",
-                            "text": "Yes. We can supply DJs and MCs as well as the sound and lighting, so your entertainment and production come from one team on one quote."
-                        }
-                    },
-                    {
-                        "@type": "Question",
-                        "name": "Will you work with our wedding planner and venue?",
-                        "acceptedAnswer": {
-                            "@type": "Answer",
-                            "text": "Yes. We're happy to talk directly with your planner, venue and band so the timings, power and setup all line up on the day."
-                        }
+                        "name": "Can we book the DJ and AV together?",
+                        "acceptedAnswer": { "@type": "Answer", "text": "Yes - one team, one quote." }
                     }
                 ]
             }
@@ -148,10 +119,12 @@ permalink: /whitsundays-wedding-av-hire.html
 
         <link rel="icon" href="data/images/logo.png" />
         <link rel="preload" as="image" href="data/images/services/weddings.webp" />
-        <link rel="stylesheet" href="css/site/site.css?v=960" />
-        <link rel="stylesheet" href="css/site/wedding-av-hire.css?v=960" />
-        <script src="js/site/main.js?v=960" defer></script>
-        <script src="js/site/old-pictures.js?v=960" defer></script>
+        <link rel="stylesheet" href="css/site/site.css?v=961" />
+        <link rel="stylesheet" href="css/site/wedding-av-hire.css?v=961" />
+        <link rel="stylesheet" href="css/site/quote-bot.css?v=961" />
+        <script src="js/site/main.js?v=961" defer></script>
+        <script src="js/site/old-pictures.js?v=961" defer></script>
+        <script type="module" src="js/site/quote-bot.js?v=961"></script>
     </head>
 
     <body>
@@ -172,15 +145,14 @@ permalink: /whitsundays-wedding-av-hire.html
                         <h1 class="h-hero">Wedding AV &amp;<br /><span>Production Hire</span></h1>
 
                         <p class="lead">
-                            Sound, lighting, staging, LED screens and entertainment for weddings across the Whitsundays. From a beach ceremony
-                            to a full marquee reception, one team looks after every moment of your day.
+                            Sound, lighting, staging, screens and DJs for Whitsunday weddings - one team for the whole day.
                         </p>
 
                         <div class="banner-actions">
                             <a class="btn btn-ticket" href="/contact?note=We%20are%20planning%20a%20wedding%20in%20the%20Whitsundays.">
                                 Plan your wedding AV
                             </a>
-                            <a class="btn btn-outline" href="#wed-kit">See what we supply</a>
+                            <button type="button" class="btn btn-outline" data-open-quote-bot>Get an instant estimate</button>
                         </div>
                     </div>
                 </div>
@@ -189,16 +161,9 @@ permalink: /whitsundays-wedding-av-hire.html
             <!-- 2. ALL IN ONE --------------------------------------------------------- -->
             <section class="wed-intro" aria-labelledby="wed-intro-h">
                 <div class="wed-intro-inner">
-                    <p class="eyebrow">One team, the whole day</p>
-                    <h2 id="wed-intro-h">Everything your wedding needs to <span>look and sound incredible.</span></h2>
-                    <p>
-                        Big weddings have a lot of moving parts - the ceremony, the speeches, the band, the first dance and a dance floor that
-                        goes late. Instead of juggling separate suppliers, we bring the sound, lighting, staging, screens, DJ and crew
-                        together under one quote, with one point of contact who knows your run sheet.
-                    </p>
-
+                    <h2 id="wed-intro-h">One team. <span>The whole day.</span></h2>
                     <ul class="wed-promise">
-                        <li><b>One quote</b><span>Production and entertainment together</span></li>
+                        <li><b>One quote</b><span>AV and entertainment together</span></li>
                         <li><b>One crew</b><span>Set up, run and pack down</span></li>
                         <li><b>One contact</b><span>From first call to last song</span></li>
                     </ul>
@@ -207,201 +172,78 @@ permalink: /whitsundays-wedding-av-hire.html
 
             <!-- 3. THE DAY, MOMENT BY MOMENT ------------------------------------------ -->
             <section class="wed-band" aria-labelledby="wed-day-h">
-                <p class="eyebrow">Your wedding day</p>
                 <h2 id="wed-day-h">Moment by moment</h2>
-                <p class="section-intro">What we look after, from the first note of the ceremony to the last song of the night.</p>
 
                 <ol class="wed-day">
-                    <li>
-                        <span class="wed-day-n">01</span>
-                        <h3>The ceremony</h3>
-                        <p>
-                            Wireless microphones for your celebrant and vows, music for the walk down the aisle, and battery-powered audio for
-                            beaches and spots without power.
-                        </p>
-                    </li>
-                    <li>
-                        <span class="wed-day-n">02</span>
-                        <h3>Canapés &amp; cocktails</h3>
-                        <p>Background music or a live act while photos are taken, with sound set just right for conversation.</p>
-                    </li>
-                    <li>
-                        <span class="wed-day-n">03</span>
-                        <h3>Reception &amp; speeches</h3>
-                        <p>Clear speech microphones every guest can hear, and an LED screen for your slideshow and video messages.</p>
-                    </li>
-                    <li>
-                        <span class="wed-day-n">04</span>
-                        <h3>The first dance</h3>
-                        <p>Lighting that sets the mood and sound that does your song justice - cued exactly when you walk out.</p>
-                    </li>
-                    <li>
-                        <span class="wed-day-n">05</span>
-                        <h3>The dance floor</h3>
-                        <p>A DJ or your band on a proper stage, with full production lighting and a sound system built for a packed floor.</p>
-                    </li>
+                    <li><span class="wed-day-n">01</span><h3>Ceremony</h3><p>Wireless mics and beach-ready audio.</p></li>
+                    <li><span class="wed-day-n">02</span><h3>Cocktails</h3><p>Background music, set just right.</p></li>
+                    <li><span class="wed-day-n">03</span><h3>Speeches</h3><p>Clear mics and slideshows on screen.</p></li>
+                    <li><span class="wed-day-n">04</span><h3>First dance</h3><p>Mood lighting, cued on time.</p></li>
+                    <li><span class="wed-day-n">05</span><h3>Dance floor</h3><p>Stage, full lighting, big sound.</p></li>
                 </ol>
             </section>
 
             <!-- 4. BIG WEDDING PRODUCTION ------------------------------------------------ -->
             <section class="wed-band is-alt" id="wed-kit" aria-labelledby="wed-kit-h">
-                <p class="eyebrow">Built for big weddings</p>
                 <h2 id="wed-kit-h">Wedding Production We Supply</h2>
-                <p class="section-intro">Scaled to your guest list, your venue and the night you have in mind.</p>
 
                 <ul class="wed-kit">
-                    <li class="tile">
-                        <h3 class="h-card">Sound Systems</h3>
-                        <p>From an elegant ceremony setup to a full PA for large marquee receptions and live bands.</p>
-                    </li>
-                    <li class="tile">
-                        <h3 class="h-card">Wedding Lighting</h3>
-                        <p>Uplighting, festoon lighting, dance floor and stage lighting to transform your venue after dark.</p>
-                    </li>
-                    <li class="tile">
-                        <h3 class="h-card">Staging</h3>
-                        <p>A stage for your band, DJ or bridal table that gives the night a focal point.</p>
-                    </li>
-                    <li class="tile">
-                        <h3 class="h-card">LED Screens</h3>
-                        <p>Slideshows and video messages, big and bright enough for every guest.</p>
-                    </li>
-                    <li class="tile">
-                        <h3 class="h-card">Live Band Production</h3>
-                        <p>Sound and lighting for your band, with an engineer to run it all night.</p>
-                    </li>
-                    <li class="tile">
-                        <h3 class="h-card">DJs &amp; MCs</h3>
-                        <p>Entertainment and production booked together, on one quote.</p>
-                    </li>
-                    <li class="tile">
-                        <h3 class="h-card">Ceremony Audio</h3>
-                        <p>Wireless microphones and battery-powered PA for beach and garden ceremonies.</p>
-                    </li>
-                    <li class="tile">
-                        <h3 class="h-card">Technical Crew</h3>
-                        <p>Setup, operation and pack-down, so you and your family can enjoy the day.</p>
-                    </li>
+                    <li class="tile"><h3 class="h-card">Sound Systems</h3><p>Ceremony to full marquee.</p></li>
+                    <li class="tile"><h3 class="h-card">Lighting</h3><p>Uplighting, festoon, dance floor.</p></li>
+                    <li class="tile"><h3 class="h-card">Staging</h3><p>For your band, DJ or bridal table.</p></li>
+                    <li class="tile"><h3 class="h-card">LED Screens</h3><p>Slideshows and video messages.</p></li>
+                    <li class="tile"><h3 class="h-card">Live Band Production</h3><p>With an engineer all night.</p></li>
+                    <li class="tile"><h3 class="h-card">DJs &amp; MCs</h3><p>Booked with your AV. <a href="/entertainment">See DJs &rarr;</a></p></li>
+                    <li class="tile"><h3 class="h-card">Battery Audio</h3><p>For beaches with no power.</p></li>
+                    <li class="tile"><h3 class="h-card">Technical Crew</h3><p>Set up, run and pack down.</p></li>
                 </ul>
             </section>
 
-            <!-- 5. LOCATIONS ------------------------------------------------------------
-       Say what we can do there, not work already done (see the note at the top). -->
+            <!-- 5. LOCATIONS - what we can do there, not work already done -------------- -->
             <section class="wed-band" aria-labelledby="wed-where-h">
-                <p class="eyebrow">Where we can go</p>
                 <h2 id="wed-where-h">Weddings Across the Whitsundays</h2>
-                <p class="section-intro">We can arrange wedding AV throughout the Whitsundays, including:</p>
 
                 <ul class="wed-places">
-                    <li class="tile">
-                        <h3 class="h-card">Airlie Beach &amp; Cannonvale</h3>
-                        <p>Resorts, function venues, private homes and marquee weddings.</p>
-                    </li>
-                    <li class="tile">
-                        <h3 class="h-card">The Whitsunday Islands</h3>
-                        <p>
-                            Daydream and Hayman Island weddings. Hamilton Island may be possible depending on venue requirements.
-                            <a href="/island-av-hire">Island AV hire &rarr;</a>
-                        </p>
-                    </li>
-                    <li class="tile">
-                        <h3 class="h-card">Whitehaven &amp; Beach Ceremonies</h3>
-                        <p>Battery-powered ceremony audio and smaller setups where there&rsquo;s no power.</p>
-                    </li>
-                    <li class="tile">
-                        <h3 class="h-card">Bowen &amp; Cape Gloucester</h3>
-                        <p>Our home base - venues, beaches and private properties.</p>
-                    </li>
+                    <li>Airlie Beach</li>
+                    <li>Cannonvale</li>
+                    <li>Daydream Island</li>
+                    <li>Hayman Island</li>
+                    <li>Whitehaven Beach</li>
+                    <li>Bowen</li>
                 </ul>
+                <p class="wed-more">Island wedding? <a href="/island-av-hire">See island AV hire &rarr;</a></p>
             </section>
 
-            <!-- 6. HOW IT WORKS --------------------------------------------------------- -->
-            <section class="wed-band is-alt" aria-labelledby="wed-how-h">
-                <p class="eyebrow">Simple from the start</p>
-                <h2 id="wed-how-h">How It Works</h2>
-
-                <ol class="wed-steps">
-                    <li>
-                        <h3>Tell us about your day</h3>
-                        <p>Your date, location, guest numbers and the feel you&rsquo;re after. We&rsquo;re happy to talk with your planner too.</p>
-                    </li>
-                    <li>
-                        <h3>Get your quote online</h3>
-                        <p>An itemised quote you can view and accept online - no chasing paperwork.</p>
-                    </li>
-                    <li>
-                        <h3>Enjoy your wedding</h3>
-                        <p>We set up, run everything on the day and pack down after the last song.</p>
-                    </li>
-                </ol>
-            </section>
-
-            <!-- 7. FAQ - the same words as the FAQPage data in the head ----------------- -->
-            <section class="wed-band" aria-labelledby="wed-faq-h">
-                <p class="eyebrow">Good to know</p>
-                <h2 id="wed-faq-h">Wedding AV Questions</h2>
+            <!-- 6. FAQ - the same words as the FAQPage data in the head ----------------- -->
+            <section class="wed-band is-alt" aria-labelledby="wed-faq-h">
+                <h2 id="wed-faq-h">Questions</h2>
 
                 <div class="wed-faq">
                     <details>
                         <summary>Do you provide wedding AV hire in Airlie Beach?</summary>
-                        <p>
-                            Yes. We can supply sound, lighting, staging, LED screens, DJs and crew for weddings in Airlie Beach, Cannonvale and
-                            across the Whitsundays.
-                        </p>
+                        <p>Yes - sound, lighting, staging, LED screens, DJs and crew across the Whitsundays.</p>
                     </details>
                     <details>
-                        <summary>Can you do a beach wedding ceremony with no power?</summary>
-                        <p>
-                            Yes. For ceremonies at locations without power, we can provide battery-powered PA systems and wireless microphones
-                            for your vows, readings and music.
-                        </p>
+                        <summary>Can you do a beach ceremony with no power?</summary>
+                        <p>Yes - battery-powered PA and wireless microphones.</p>
                     </details>
                     <details>
-                        <summary>Can you handle a large wedding reception with a stage and LED screen?</summary>
-                        <p>
-                            Yes. We can supply staging, larger PA systems, event lighting and LED screens for bigger receptions and marquee
-                            weddings, with crew to set up, run and pack down.
-                        </p>
+                        <summary>Do you do island weddings?</summary>
+                        <p>We can arrange AV for selected island locations. Larger equipment may require barge transport.</p>
                     </details>
                     <details>
-                        <summary>Do you do island weddings in the Whitsundays?</summary>
-                        <p>
-                            We can arrange AV for selected island locations. Smaller equipment can travel by boat depending on the location and
-                            access. Larger equipment such as staging and LED screens may require barge transport.
-                        </p>
-                    </details>
-                    <details>
-                        <summary>Can we book a wedding DJ and the AV together?</summary>
-                        <p>
-                            Yes. We can supply DJs and MCs as well as the sound and lighting, so your entertainment and production come from
-                            one team on one quote.
-                        </p>
-                    </details>
-                    <details>
-                        <summary>Will you work with our wedding planner and venue?</summary>
-                        <p>
-                            Yes. We&rsquo;re happy to talk directly with your planner, venue and band so the timings, power and setup all line
-                            up on the day.
-                        </p>
+                        <summary>Can we book the DJ and AV together?</summary>
+                        <p>Yes - one team, one quote.</p>
                     </details>
                 </div>
             </section>
 
-            <!-- 8. CLOSING - the enquiry comes pre-filled with what we need to quote ---- -->
+            <!-- 7. CLOSING - the enquiry comes pre-filled with what we need to quote ---- -->
             <section class="wed-cta">
                 <div class="wed-cta-inner">
                     <p class="wed-script" aria-hidden="true">Let&rsquo;s make it unforgettable</p>
                     <h2>Planning a<br /><span>Whitsunday Wedding?</span></h2>
-
-                    <p class="wed-send-label">Send us:</p>
-                    <ol class="wed-send">
-                        <li>Your wedding date</li>
-                        <li>Ceremony and reception locations</li>
-                        <li>Approximate guest numbers</li>
-                        <li>Band, DJ, or both</li>
-                    </ol>
-
-                    <p>We&rsquo;ll put together the right production for your day and send you a quote.</p>
+                    <p>Send us your date, locations and guest numbers - we&rsquo;ll send you a quote.</p>
 
                     <a
                         class="btn btn-ticket"
@@ -409,18 +251,6 @@ permalink: /whitsundays-wedding-av-hire.html
                     >
                         Start your wedding enquiry
                     </a>
-                </div>
-            </section>
-
-            <!-- 9. THE UPSELL ----------------------------------------------------------- -->
-            <section class="wed-upsell">
-                <div class="wed-upsell-inner">
-                    <div>
-                        <h2>Still looking for a DJ?</h2>
-                        <p>Meet the DJs and MCs we can book for your wedding.</p>
-                    </div>
-
-                    <a class="btn btn-outline" href="/entertainment"> Browse our DJs <span aria-hidden="true">&#8594;</span> </a>
                 </div>
             </section>
         </main>

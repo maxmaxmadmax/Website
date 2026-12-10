@@ -6,9 +6,8 @@
 
    HERO       the wedding photo under a warm scrim
    INTRO      one team, the whole day
-   BANDS      the day, what we supply, where we go, how it works, FAQ
+   BANDS      the day, what we supply, where we go, FAQ
    CLOSING    book-us band
-   UPSELL     the quieter band at the bottom
    ========================================================================== */
 #sg-wedding {
     background: var(--sg-night);
@@ -76,19 +75,11 @@
     line-height: 1.04;
     letter-spacing: -1.2px;
     text-transform: uppercase;
-    margin: 10px 0 22px;
+    margin: 0;
 }
 
 .wed-intro h2 span {
     color: var(--sg-gold);
-}
-
-.wed-intro > div > p {
-    max-width: 64ch;
-    margin: 0 auto;
-    color: var(--sg-paper-line);
-    font-size: 1.05rem;
-    line-height: 1.8;
 }
 
 /* One quote / one crew / one contact */
@@ -174,6 +165,7 @@
     gap: 22px;
     list-style: none;
     margin: 0;
+    margin-top: 30px;
     padding: 26px 0 0;
     border-top: 1px solid rgba(255, 183, 0, 0.35);
 }
@@ -232,8 +224,7 @@
 }
 
 /* What we supply / where we go: tiles with a gold top edge */
-.wed-kit,
-.wed-places {
+.wed-kit {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
     gap: 18px;
@@ -242,60 +233,37 @@
     padding: 0;
 }
 
-.wed-kit .tile,
-.wed-places .tile {
+.wed-kit {
+    margin-top: 28px;
+}
+
+.wed-kit .tile {
     border-top: 2px solid rgba(255, 183, 0, 0.55);
 }
 
-.wed-places a {
-    display: inline-block;
-    margin-top: 6px;
+/* Locations: a row of gold-edged chips */
+.wed-places {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 24px;
+}
+
+.wed-places li {
+    padding: 10px 18px;
+    border: 1px solid rgba(255, 183, 0, 0.45);
+    border-radius: 999px;
+    font-weight: 600;
+}
+
+.wed-more {
+    margin-top: 20px;
+    color: var(--sg-dim);
+}
+
+.wed-more a,
+.wed-kit a {
     color: var(--sg-gold);
-}
-
-/* How it works: three numbered steps */
-.wed-steps {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
-    gap: 22px;
-    list-style: none;
-    margin: 30px 0 0;
-    padding: 0;
-    counter-reset: step;
-}
-
-.wed-steps li {
-    counter-increment: step;
-    padding: 26px 22px;
-    border: 1px solid var(--sg-border);
-    border-radius: 14px;
-    background: rgba(255, 255, 255, 0.02);
-}
-
-.wed-steps li::before {
-    content: counter(step);
-    display: grid;
-    place-items: center;
-    width: 38px;
-    height: 38px;
-    margin-bottom: 14px;
-    border-radius: 50%;
-    border: 1px solid var(--sg-gold);
-    color: var(--sg-gold);
-    font-family: var(--sg-font-display);
-}
-
-.wed-steps h3 {
-    font-family: var(--sg-font-display);
-    font-size: 1.15rem;
-    text-transform: uppercase;
-    margin: 0 0 8px;
-}
-
-.wed-steps p {
-    margin: 0;
-    color: var(--sg-paper-line);
-    line-height: 1.7;
 }
 
 /* FAQ: tap a question to open it */
@@ -382,79 +350,4 @@
 .wed-cta p.wed-script {
     margin: 0 0 10px;
     color: var(--sg-gold);
-}
-
-.wed-cta p.wed-send-label {
-    margin: 22px 0 0;
-    color: var(--sg-dim);
-    font-family: var(--sg-font-accent);
-    font-size: 0.7rem;
-    font-weight: bold;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-}
-
-.wed-send {
-    list-style: none;
-    margin: 12px 0 0;
-    padding: 0;
-    counter-reset: send;
-    max-width: 52ch;
-}
-
-.wed-send li {
-    counter-increment: send;
-    display: flex;
-    align-items: baseline;
-    gap: 12px;
-    padding: 7px 0;
-    border-bottom: 1px solid var(--sg-border);
-    color: var(--sg-paper-line);
-}
-
-.wed-send li:last-child {
-    border-bottom: 0;
-}
-
-.wed-send li::before {
-    content: counter(send);
-    flex: 0 0 auto;
-    width: 22px;
-    color: var(--sg-gold);
-    font-family: var(--sg-font-display);
-}
-
-/* ==========================================================================
-   UPSELL
-   ========================================================================== */
-.wed-upsell {
-    padding: clamp(34px, 5vw, 56px) 20px;
-    border-top: 1px solid var(--sg-border);
-    background: var(--sg-night);
-}
-
-.wed-upsell-inner {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 28px;
-    flex-wrap: wrap;
-    max-width: var(--sg-max-width);
-    margin: auto;
-}
-
-.wed-upsell h2 {
-    font-family: var(--sg-font-display);
-    font-size: clamp(1.4rem, 3vw, 2rem);
-    letter-spacing: -0.8px;
-    text-transform: uppercase;
-    text-align: left;
-    margin: 0 0 10px;
-}
-
-.wed-upsell p {
-    max-width: 52ch;
-    margin: 0;
-    color: var(--sg-dim);
-    line-height: 1.7;
 }
