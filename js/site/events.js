@@ -37,6 +37,16 @@
     /* The doors time written out in Bowen's time, not the visitor's */
     function describeDoors() {
         try {
+            // data-date-only: no doors time set yet, so just the day
+            if (box.hasAttribute('data-date-only')) {
+                return doors.toLocaleDateString('en-AU', {
+                    timeZone: 'Australia/Brisbane',
+                    weekday: 'long',
+                    day: 'numeric',
+                    month: 'long',
+                    year: 'numeric'
+                });
+            }
             return doors.toLocaleString('en-AU', {
                 timeZone: 'Australia/Brisbane',
                 weekday: 'long',

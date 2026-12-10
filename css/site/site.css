@@ -1404,6 +1404,13 @@ nav a.nav-cta.active {
     height: auto;
 }
 
+/* no poster yet: the event logo on a soft card */
+.fe-poster.is-logo {
+    padding: 36px 28px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
 /* The poster stacks on top */
 @media (max-width: 860px) {
     .featured-event.has-poster {

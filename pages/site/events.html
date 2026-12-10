@@ -30,17 +30,17 @@ permalink: /events.html
         <meta name="twitter:card" content="summary_large_image" />
 
         <link rel="icon" href="data/images/logo.png" />
-        <link rel="stylesheet" href="css/site/site.css?v=956" />
+        <link rel="stylesheet" href="css/site/site.css?v=957" />
         <!-- The event card is shared with /gig-guide, so its styles live in their own file. -->
-        <link rel="stylesheet" href="css/site/gig-card.css?v=956" />
-        <link rel="stylesheet" href="css/site/events.css?v=956" />
-        <script src="js/site/main.js?v=956" defer></script>
-        <script src="js/site/old-pictures.js?v=956" defer></script>
+        <link rel="stylesheet" href="css/site/gig-card.css?v=957" />
+        <link rel="stylesheet" href="css/site/events.css?v=957" />
+        <script src="js/site/main.js?v=957" defer></script>
+        <script src="js/site/old-pictures.js?v=957" defer></script>
         <!-- roster.js names the DJs on the Friday Nights cards (same list as the entertainment page and admin). -->
-        <script src="js/site/roster.js?v=956" defer></script>
-        <script src="js/site/weekend.js?v=956" defer></script>
-        <script src="js/site/events.js?v=956" defer></script>
-        <script src="js/site/volunteer.js?v=956" defer></script>
+        <script src="js/site/roster.js?v=957" defer></script>
+        <script src="js/site/weekend.js?v=957" defer></script>
+        <script src="js/site/events.js?v=957" defer></script>
+        <script src="js/site/volunteer.js?v=957" defer></script>
     </head>
 
     <!-- the class is what events.css hangs the footer tweak off -->
@@ -69,38 +69,32 @@ permalink: /events.html
         <h1 class="sr-only">Events</h1>
 
         <!-- 2. UPCOMING - THE FEATURED EVENT ------------------------------------
-     Halloween styling is kept to this section by .is-halloween.
-     The countdown runs off data-doors below (Queensland time, +10:00). -->
-        <section class="ev-feature is-halloween" aria-labelledby="ev-feature-name">
-            <!-- cobwebs, drawn in code -->
-            <svg class="ev-web" viewBox="0 0 100 100" aria-hidden="true">
-                <path d="M0 0 L100 100 M0 0 L100 60 M0 0 L60 100 M0 0 L100 20 M0 0 L20 100" />
-                <path d="M22 0 Q14 14 0 22 M42 0 Q28 28 0 42 M62 0 Q40 40 0 62 M82 0 Q54 54 0 82" />
-            </svg>
-
+     Easter teaser. Easter colours are kept to this section by .is-easter.
+     The countdown runs off data-doors below (Queensland time, +10:00).
+     data-date-only = no doors time yet, so the line under it shows the day only. -->
+        <section class="ev-feature is-easter" aria-labelledby="ev-feature-name">
             <div class="ev-feature-inner">
                 <div class="ev-feature-body">
                     <p class="eyebrow is-dim">Upcoming Events</p>
 
-                    <span class="badge is-upcoming">Upcoming</span>
+                    <span class="badge is-soon">Coming Soon</span>
 
                     <h2 class="ev-feature-name" id="ev-feature-name">
                         Eatz &amp; Beatz
-                        <span>Halloween Edition</span>
+                        <span>Easter Edition</span>
                     </h2>
 
                     <p class="meta ev-meta">
-                        <span class="ev-meta-date">31 October 2026</span>
+                        <span class="ev-meta-date">Saturday 27 March 2027</span>
                         <span class="ev-meta-place">Bowen Sports Complex</span>
                     </p>
 
-                    <p class="ev-feature-desc">Food &bull; Market Stalls &bull; Music &bull; Halloween</p>
+                    <p class="ev-feature-desc">Food &bull; Market Stalls &bull; Music &bull; Easter fun</p>
 
-                    <!--  CHANGE THE DOORS TIME HERE. 4:30 pm is from the poster - if it moves, put the
-            real one in and both the countdown and the line underneath it
-            follow. Format: YYYY-MM-DDTHH:MM:SS+10:00                    -->
-                    <div class="ev-countdown" id="ev-countdown" data-doors="2026-10-31T16:30:00+10:00">
-                        <p class="ev-countdown-label">Doors open in</p>
+                    <!--  CHANGE THE DOORS TIME HERE once it is set, and take off data-date-only.
+            Format: YYYY-MM-DDTHH:MM:SS+10:00                              -->
+                    <div class="ev-countdown" id="ev-countdown" data-doors="2027-03-27T00:00:00+10:00" data-date-only>
+                        <p class="ev-countdown-label">Easter Eatz &amp; Beatz in</p>
 
                         <ol class="ev-countdown-units" aria-hidden="true">
                             <li><b data-cd="days">--</b><span>Days</span></li>
@@ -113,24 +107,20 @@ permalink: /events.html
                     </div>
 
                     <div class="ev-actions">
-                        <!--  About This Event = the page for punters (what to expect).
-              Vendor Applications = the page for stallholders.        -->
-                        <a href="/eatz-beatz-halloween-2026" class="btn btn-ticket">About This Event</a>
-                        <a href="/vendor-signup" class="btn btn-outline">Vendor Applications</a>
+                        <!-- Add an About This Event button here once the Easter page is built. -->
+                        <a href="/vendor-signup" class="btn btn-ticket">Vendor Applications</a>
                     </div>
                 </div>
 
-                <!--  THE POSTER. To swap it, drop the new image in data/images/events/ and
-          change the two addresses below (the link opens it full size).  -->
+                <!--  NO POSTER YET: the Eatz & Beatz logo stands in. When the poster is ready,
+          swap this block for the <a class="ev-poster"> one (see the Halloween
+          card in Previous Events for the image file pattern).            -->
                 <div class="ev-feature-art">
-                    <a class="ev-poster" href="/data/images/events/eatz-beatz-halloween-2026-v3.webp" target="_blank" rel="noopener">
-                        <img
-                            src="/data/images/events/eatz-beatz-halloween-2026-v3.webp"
-                            width="900"
-                            height="1335"
-                            alt="Eatz &amp; Beatz Halloween Edition poster - Sat 31 Oct, Bowen Sports Complex, 4:30pm to 9:30pm, free entry, entertainment by Zed Charles&rsquo; Bo&rsquo; River Band"
-                        />
-                    </a>
+                    <div class="ev-tease-card">
+                        <img src="/data/images/events/eatz-beatz-logo.webp" width="1200" height="1011" alt="Eatz &amp; Beatz" />
+                        <p class="ev-tease-big">Easter Edition</p>
+                        <p class="ev-tease-small">Poster &amp; lineup dropping soon</p>
+                    </div>
                 </div>
             </div>
         </section>
@@ -345,6 +335,28 @@ permalink: /events.html
             <p class="section-intro">Where we have been so far.</p>
 
             <div class="ev-grid">
+                <!-- EATZ & BEATZ - HALLOWEEN -->
+                <article class="card ev-card is-past" style="--ev-art: url('/data/images/events/eatz-beatz-halloween-2026-v3.webp')">
+                    <a class="ev-card-link" href="/eatz-beatz-halloween-2026" aria-label="Eatz &amp; Beatz Halloween Edition, 31 October 2026 - view event"></a>
+
+                    <div class="ev-card-art" aria-hidden="true"></div>
+
+                    <div class="card-body">
+                        <span class="badge is-past">Past Event</span>
+
+                        <h3>Eatz &amp; Beatz &ndash; Halloween</h3>
+
+                        <p class="meta ev-meta">
+                            <span class="ev-meta-date">31 October 2026</span>
+                            <span class="ev-meta-place">Bowen Sports Complex</span>
+                        </p>
+
+                        <p class="ev-card-artists">Food &bull; Market Stalls &bull; Zed Charles&rsquo; Bo&rsquo; River Band</p>
+
+                        <span class="btn btn-outline ev-card-btn">View Event</span>
+                    </div>
+                </article>
+
                 <!-- SOUNDZGOOD 2.0 -->
                 <article class="card ev-card is-past" style="--ev-art: url('/data/images/events/soundzgood-2-0/soundzgood-2-0-banner.jpg')">
                     <a
