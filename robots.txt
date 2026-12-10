@@ -16,6 +16,7 @@ Disallow: /quote
 Disallow: /details
 Disallow: /picklist
 Disallow: /dj-times
+Disallow: /job-board
 Disallow: /vendor-invoice
 
 # behind-the-scenes folders

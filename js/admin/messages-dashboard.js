@@ -267,34 +267,39 @@ async function loadDashWeather(jobs) {
             /* leave it blank */
         }
     }
-    if (changed && state.view === 'dashboard') render();
+    if (changed && (state.view === 'dashboard' || state.view === 'jobBoard')) render();
+}
+/* everything the dashboard and the Job Board are drawn from */
+function dashCtx() {
+    return {
+        quotes: state.quoteDocs || [],
+        bookings: state.bookings || [],
+        sites: state.sites || [],
+        sponsors: state.sponsors || [],
+        waitlist: state.waitlist || [],
+        messages: state.messages || [],
+        events: state.events || [],
+        activeEventId: state.activeEventId,
+        emailLog: dashLog || [],
+        reminders: state.reminders || [],
+        weather: dashWeather,
+        fyWeek: (() => {
+            const t = new Date();
+            t.setHours(0, 0, 0, 0);
+            t.setDate(t.getDate() - ((t.getDay() + 6) % 7));
+            return leadFyWeek(t);
+        })(),
+        schedule: state.scheduleLoaded ? state.schedule : null,
+        talent: state.talent || [],
+        gigCrew: state.gigCrew,
+        customers: state.customers || [],
+        regularNights: state.regularNights,
+        h: H
+    };
 }
 VIEWS.dashboard = {
     html() {
-        return dashboardHtml({
-            quotes: state.quoteDocs || [],
-            bookings: state.bookings || [],
-            sites: state.sites || [],
-            sponsors: state.sponsors || [],
-            waitlist: state.waitlist || [],
-            messages: state.messages || [],
-            events: state.events || [],
-            activeEventId: state.activeEventId,
-            emailLog: dashLog || [],
-            reminders: state.reminders || [],
-            weather: dashWeather,
-            fyWeek: (() => {
-                const t = new Date();
-                t.setHours(0, 0, 0, 0);
-                t.setDate(t.getDate() - ((t.getDay() + 6) % 7));
-                return leadFyWeek(t);
-            })(),
-            schedule: state.scheduleLoaded ? state.schedule : null,
-            talent: state.talent || [],
-            gigCrew: state.gigCrew,
-            customers: state.customers || [],
-            h: H
-        });
+        return dashboardHtml(dashCtx());
     },
     wire() {
         const desk = document.getElementById('ad-desk');
@@ -345,15 +350,9 @@ VIEWS.dashboard = {
                 inp.value = '';
                 reminderStore.add(text).catch((err) => window.alert(friendly(err)));
             });
-        loadDashWeather(
-            dashboardData({
-                quotes: state.quoteDocs || [],
-                bookings: state.bookings || [],
-                events: state.events || [],
-                schedule: state.scheduleLoaded ? state.schedule : null,
-                talent: state.talent || []
-            }).upcoming
-        ).catch(() => {});
+        loadDashWeather(dashboardData(dashCtx()).upcoming).catch(() => {});
+        // keep the staff Job Board link up to date while admin is open
+        publishJobBoard();
         if (Date.now() - dashLogAt < 5 * 60000) return; // at most every 5 minutes
         dashLogAt = Date.now();
         loadLog()
@@ -362,6 +361,76 @@ VIEWS.dashboard = {
                 if (state.view === 'dashboard') render();
             })
             .catch(() => {});
+    }
+};
+
+/*  JOB BOARD (Max, 11 Dec 2026): the dashboard's "Next 30 days" on its own
+    tab, plus a private link for the crew. The staff copy (no prices,
+    invoices or phone numbers) is saved to jobBoard/{token} whenever admin
+    is open and it has changed; /job-board?t=<token> reads it.
+    It is the same list, drawn in staff mode (jobsListHtml(..., true)).
+    The token lives in djSettings/jobBoard. "New link" kills the old one. */
+const jobBoardUrl = (t) => location.origin + '/job-board?t=' + t;
+let jobBoardSent = '',
+    jobBoardSentAt = 0;
+function publishJobBoard() {
+    const t = state.jobBoardToken;
+    // only once the jobs and gigs are in, or the crew would see an empty board
+    if (!t || !Array.isArray(state.quoteDocs) || !state.scheduleLoaded) return;
+    const ctx = dashCtx();
+    const html = jobsListHtml(ctx, dashboardData(ctx).upcoming, true);
+    // a fresh "updated" time at least every 30 min, otherwise only on a change
+    if (html === jobBoardSent && Date.now() - jobBoardSentAt < 30 * 60000) return;
+    jobBoardSent = html;
+    jobBoardSentAt = Date.now();
+    fb.f.setDoc(fb.f.doc(fb.db, 'jobBoard', t), { html, updatedAt: Date.now() }).catch((e) => console.warn('job board', e));
+}
+async function newJobBoardLink() {
+    const old = state.jobBoardToken;
+    if (old && !window.confirm('Make a new link? The old link stops working - send the new one to your crew.')) return;
+    const bytes = crypto.getRandomValues(new Uint8Array(18));
+    const t = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+    try {
+        await fb.f.setDoc(fb.f.doc(fb.db, 'djSettings', 'jobBoard'), { token: t, updatedAt: Date.now() });
+        if (old) await fb.f.deleteDoc(fb.f.doc(fb.db, 'jobBoard', old)).catch(() => {});
+        state.jobBoardToken = t;
+        jobBoardSent = '';
+        render();
+    } catch (e) {
+        window.alert(friendly(e));
+    }
+}
+VIEWS.jobBoard = {
+    html() {
+        const t = state.jobBoardToken;
+        const ctx = dashCtx();
+        const share = t
+            ? `<input class="jb-link" type="text" readonly value="${attr(jobBoardUrl(t))}" aria-label="Staff link">
+               <button type="button" class="ad-btn ad-btn-primary" data-copy="${attr(jobBoardUrl(t))}">Copy staff link</button>
+               <a class="ad-btn" href="${attr(jobBoardUrl(t))}" target="_blank" rel="noopener">Open</a>
+               <button type="button" class="ad-btn" data-jb-new>New link</button>`
+            : '<button type="button" class="ad-btn ad-btn-primary" data-jb-new>Make a staff link</button>';
+        return `
+  <section class="db jb">
+    <header class="db-head">
+      <div>
+        <h1>Job Board</h1>
+        <p>What's coming up in the next 30 days. Send the staff link to your crew.</p>
+      </div>
+    </header>
+    <div class="ad-card db-panel jb-share">
+      <div class="jb-share-row">${share}</div>
+      <p class="jb-note">Your crew sees dates, times, venues, who's on and the weather - no prices, invoices or phone numbers. It updates whenever admin is open.</p>
+    </div>
+    <div class="ad-card db-panel">
+      ${jobsListHtml(ctx, dashboardData(ctx).upcoming)}
+    </div>
+  </section>`;
+    },
+    wire() {
+        // the same buttons as the dashboard (Crew, copy link) + weather + publishing
+        VIEWS.dashboard.wire();
+        document.querySelectorAll('[data-jb-new]').forEach((b) => b.addEventListener('click', newJobBoardLink));
     }
 };
 

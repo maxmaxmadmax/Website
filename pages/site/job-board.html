@@ -1,0 +1,37 @@
+---
+permalink: /job-board.html
+---
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <meta name="robots" content="noindex, nofollow" />
+        <title>Job Board | SoundzGood Whitsundays</title>
+        <meta name="description" content="What's coming up for the SoundzGood crew." />
+        <meta property="og:title" content="SoundzGood Job Board" />
+        <meta property="og:description" content="What's coming up for the crew - the next 30 days." />
+        <meta property="og:image" content="https://www.soundzgood.com.au/data/images/logo.png" />
+
+        <!-- JOB BOARD - the crew's private link (Max, 11 Dec 2026). The very same
+             list as the admin's "Next 30 days", drawn in staff mode (no buttons,
+             prices, invoices or phone numbers), so it uses the admin styles.
+             Data: jobBoard/{token}, written by the admin (js/admin/messages-dashboard.js). -->
+        <link rel="icon" href="data/images/logo.png" />
+        <link rel="stylesheet" href="css/admin/core.css?v=963" />
+        <link rel="stylesheet" href="css/admin/entertainment.css?v=963" />
+        <link rel="stylesheet" href="css/admin/dashboard.css?v=963" />
+        <script type="module" src="js/site/job-board.js?v=963"></script>
+    </head>
+    <body>
+        <main class="db jb-staff">
+            <header class="db-head">
+                <div>
+                    <h1>Job Board</h1>
+                    <p id="jb-updated">SoundzGood &middot; the next 30 days</p>
+                </div>
+            </header>
+            <div class="ad-card db-panel" id="jb-root"><p class="db-empty">Loading&hellip;</p></div>
+        </main>
+    </body>
+</html>

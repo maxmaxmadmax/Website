@@ -283,6 +283,45 @@
 .db-foot .db-panel {
     margin-bottom: 0;
 }
+/* JOB BOARD tab: the staff link box above the same job list */
+.jb {
+    max-width: 1000px;
+}
+.jb-share-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+}
+.jb-share-row .ad-btn {
+    text-decoration: none;
+}
+.jb-link {
+    flex: 1 1 320px;
+    min-width: 0;
+    padding: 8px 10px;
+    border: 1px solid var(--ad-line);
+    border-radius: 8px;
+    font: inherit;
+    font-size: 13px;
+    color: var(--ad-muted);
+    background: var(--ad-soft);
+}
+.jb-note {
+    margin: 10px 0 0;
+    font-size: 12px;
+    color: var(--ad-muted);
+}
+/* the crew's page (/job-board): same list, centred, no button column */
+.jb-staff {
+    max-width: 900px;
+    margin: 0 auto;
+}
+@media (min-width: 641px) {
+    .jb-staff .db-job {
+        grid-template-columns: 86px minmax(0, 1fr) 92px auto;
+    }
+}
 
 /* ONE SCREEN on a computer (same idea as Leads/Inventory): the page never
    scrolls; the To-dos and Next 30 days panels scroll inside themselves.

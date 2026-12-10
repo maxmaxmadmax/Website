@@ -345,6 +345,7 @@ async function loadPubSettings() {
             state.djFee = {};
             fs2.forEach((d) => {
                 if (d.id === 'fee') state.djFee = d.data();
+                if (d.id === 'jobBoard') state.jobBoardToken = d.data().token || ''; // the staff link
             });
         } catch (e) {
             state.djFee = {};
@@ -679,6 +680,7 @@ function wireChrome() {
    ------------------------------------------------------------------------- */
 const BUILT = [
     'dashboard',
+    'jobBoard',
     'events',
     'vendors',
     'applications',
@@ -699,6 +701,8 @@ const BUILT = [
 
 /*  The Dashboard is what you land on. */
 const HOME = 'dashboard';
+/*  The Job Board shows the dashboard's job list, so it redraws with it. */
+const onDash = () => state.view === 'dashboard' || state.view === 'jobBoard';
 
 /*  Sidebar shortcuts into the event hub: #/sponsors and #/volunteers open
     the current event on that tab.                                        */
@@ -781,11 +785,11 @@ function routeFromHash() {
             if (state.view === 'entertainment') render();
         });
     }
-    // the dashboard's "Next 30 days" shows the gigs too - fetched at most every 5 min
-    if (want === 'dashboard' && Date.now() - (state.gigsLoadedAt || 0) > 5 * 60000) {
+    // the dashboard's "Next 30 days" (and the Job Board) shows the gigs too - fetched at most every 5 min
+    if ((want === 'dashboard' || want === 'jobBoard') && Date.now() - (state.gigsLoadedAt || 0) > 5 * 60000) {
         state.gigsLoadedAt = Date.now();
         Promise.all([loadTalent(), loadSchedule(), loadPubSettings()]).then(() => {
-            if (state.view === 'dashboard') render();
+            if (onDash()) render();
         });
     }
 }
@@ -853,7 +857,7 @@ function subscribeToEvent() {
             query(collection(fb.db, 'sponsors'), where('eventId', '==', evId)),
             (snap) => {
                 state.sponsors = snapRows(snap);
-                if ((state.view === 'vendorEmail' && !state.msgOpen && state.msgTab === 'sponsors') || state.view === 'dashboard') render();
+                if ((state.view === 'vendorEmail' && !state.msgOpen && state.msgTab === 'sponsors') || onDash()) render();
             },
             (err) => console.error('sponsors', err)
         )
@@ -866,7 +870,7 @@ function subscribeToEvent() {
             query(collection(fb.db, 'waitlist'), where('eventId', '==', evId)),
             (snap) => {
                 state.waitlist = snapRows(snap);
-                if ((state.view === 'vendorEmail' && !state.msgOpen) || state.view === 'dashboard') render();
+                if ((state.view === 'vendorEmail' && !state.msgOpen) || onDash()) render();
             },
             (err) => console.error('waitlist', err)
         )
@@ -883,7 +887,7 @@ function subscribeToEvent() {
             (snap) => {
                 state.messages = snapRows(snap);
                 state.messagesLoaded = true;
-                if (state.view === 'vendorEmail' || state.view === 'dashboard') render();
+                if (state.view === 'vendorEmail' || onDash()) render();
             },
             (err) => console.error('messages', err)
         )
@@ -999,7 +1003,7 @@ function subscribeToReminders() {
                         .catch((e) => console.warn('reminders seed', e));
                 }
                 state.reminders = all.filter((r) => r.id !== '_seeded' && !r.done).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
-                if (state.view === 'dashboard') render();
+                if (onDash()) render();
             },
             (err) => console.error('reminders', err)
         )
@@ -1033,7 +1037,7 @@ function subscribeToQuoteDocs() {
                     render();
                     return;
                 }
-                if ((state.view === 'quoteDocs' && !state.openQuoteId) || state.view === 'dashboard') render();
+                if ((state.view === 'quoteDocs' && !state.openQuoteId) || onDash()) render();
             },
             (err) => console.error('quotes', err)
         )

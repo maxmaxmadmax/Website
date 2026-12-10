@@ -331,6 +331,15 @@ service cloud.firestore {
       allow read, write: if isAdmin();
     }
 
+    // JOB BOARD (Max, 11 Dec 2026): the staff copy of "Next 30 days" - no
+    // prices, invoices or phone numbers. Anyone holding the secret link can
+    // read that one doc; nobody can list them. Written by the admin page.
+    match /jobBoard/{token} {
+      allow get: if true;
+      allow list: if false;
+      allow write: if isAdmin();
+    }
+
     // Dashboard reminders (Max, 20 Oct 2026): Max's own to-do list, admins only
     match /reminders/{reminderId} {
       allow read, write: if isAdmin();

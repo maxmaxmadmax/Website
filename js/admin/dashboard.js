@@ -10,9 +10,9 @@
    counts in the month it was last paid (lastPaidAt / paidAt / acceptedAt).
    ========================================================================== */
 
-import { isBooked, pickLineProgress } from './stock.js?v=962';
-import { stageOf, lateFeeDue } from './sales-pipeline.js?v=962';
-import { SPONSOR_LEVELS, SPONSOR_GOAL_CENTS } from '../site/sponsor-data.js?v=962';
+import { isBooked, pickLineProgress } from './stock.js?v=963';
+import { stageOf, lateFeeDue } from './sales-pipeline.js?v=963';
+import { SPONSOR_LEVELS, SPONSOR_GOAL_CENTS } from '../site/sponsor-data.js?v=963';
 
 const LEVEL = Object.fromEntries(SPONSOR_LEVELS.map((l) => [l.key, l]));
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -448,27 +448,13 @@ function countdown(days) {
     return 'Finished';
 }
 
-/* ---------- the page ---------- */
-export function dashboardHtml(ctx) {
+/*  THE JOB LIST - "Next 30 days" on the Dashboard and the Job Board tab.
+    Grouped This week / Next week / Later.
+    staff = the crew's copy for the Job Board link: no buttons, prices,
+    invoices or phone numbers (only the Pick list link stays). */
+export function jobsListHtml(ctx, upcoming, staff = false) {
     const { esc, attr, money } = ctx.h;
-    const d = dashboardData(ctx);
-    const todos = todoGroups(ctx);
-    const evc = eventCard(ctx);
-    const trend = (now, last) => {
-        if (!last && !now) return '<span class="db-trend">&nbsp;</span>';
-        if (!last) return '<span class="db-trend is-up">&#9650; new this month</span>';
-        const pct = Math.round(((now - last) / last) * 100);
-        return `<span class="db-trend ${pct >= 0 ? 'is-up' : 'is-down'}">${pct >= 0 ? '&#9650;' : '&#9660;'} ${Math.abs(pct)}% vs last month</span>`;
-    };
-    const card = (label, cents, sub, extra = '') => `
-      <div class="ad-tile">
-        <span class="ad-tile-body"><b class="ad-tile-value">${money(cents)}</b><span class="ad-tile-label">${label}</span>${sub}${extra}</span>
-      </div>`;
-    const hour = new Date().getHours();
-    let greeting = 'Evening';
-    if (hour < 12) greeting = 'Morning';
-    else if (hour < 17) greeting = 'Afternoon';
-
+    const acts = (html) => (html.trim() ? '<div class="db-job-acts">' + html + '</div>' : '');
     const eventRow = (q) => {
         const c = q.customer;
         const sitesNote =
@@ -487,10 +473,7 @@ export function dashboardHtml(ctx) {
             </p>
           </div>
           <div class="db-job-wx">${weatherBox(ctx.weather && ctx.weather[q.id], esc)}</div>
-          <div class="db-job-acts">
-            <a class="ad-btn" href="#/vendors">Vendors</a>
-            <a class="ad-btn" href="#/map">Map</a>
-          </div>
+          ${staff ? '' : acts('<a class="ad-btn" href="#/vendors">Vendors</a> <a class="ad-btn" href="#/map">Map</a>')}
         </li>`;
     };
     // the pub night invoice for a gig, as a tag
@@ -524,14 +507,17 @@ export function dashboardHtml(ctx) {
             <p class="db-job-who">${esc(c.name)}${c.eventName ? ' &middot; <span>' + esc(c.eventName) + '</span>' : ''}</p>
             ${c.eventVenue ? `<p class="db-job-sub">${esc(c.eventVenue)}</p>` : ''}
             ${crew.length ? `<p class="db-job-sub">Setup: ${esc(crew.map((x) => x.name).join(', '))}</p>` : ''}
-            <p class="db-job-tags">${gigPills(q)}${invoiceTag(q)}</p>
+            <p class="db-job-tags">${gigPills(q)}${staff ? '' : invoiceTag(q)}</p>
           </div>
           <div class="db-job-wx">${weatherBox(ctx.weather && ctx.weather[q.id], esc)}</div>
-          <div class="db-job-acts">
+          ${
+              staff
+                  ? ''
+                  : acts(`
             ${cu && cu.phone ? `<a class="ad-btn" href="tel:${attr(cu.phone)}">Call</a>` : ''}
             ${q.bookingId ? `<button type="button" class="ad-btn" data-gig-crew="${attr(q.bookingId)}">&#128119; Crew</button>` : ''}
-            <a class="ad-btn${q.noDj ? ' ad-btn-primary' : ''}" href="#/entertainment">${q.noDj ? 'Book a DJ' : 'Entertainment'}</a>
-          </div>
+            <a class="ad-btn${q.noDj ? ' ad-btn-primary' : ''}" href="#/entertainment">${q.noDj ? 'Book a DJ' : 'Entertainment'}</a>`)
+          }
         </li>`;
     };
     const jobRow = (q) => {
@@ -548,7 +534,8 @@ export function dashboardHtml(ctx) {
         const booked = isBooked(q);
         const owing = owingOf(q);
         let pill = st.status[0];
-        if (owing > 0 && booked)
+        if (staff) pill = booked ? 'Booked' : 'Not confirmed yet';
+        else if (owing > 0 && booked)
             pill = (q.jobConfirmedAt && !q.paymentStatus ? 'Confirmed · pay later · ' : 'Deposit in · ') + money(owing) + ' owing';
         let crewTag = '';
         if ((q.crewAssigned || []).length) {
@@ -568,14 +555,39 @@ export function dashboardHtml(ctx) {
             </p>
           </div>
           <div class="db-job-wx">${weatherBox(ctx.weather && ctx.weather[q.id], esc)}</div>
-          <div class="db-job-acts">
-            <button type="button" class="ad-btn" data-crew="${attr(q.id)}">&#128119; Crew</button>
-            <a class="ad-btn" href="#/quoteDocs?q=${attr(q.id)}">Quote</a>
+          ${acts(`
+            ${staff ? '' : `<button type="button" class="ad-btn" data-crew="${attr(q.id)}">&#128119; Crew</button>`}
+            ${staff ? '' : `<a class="ad-btn" href="#/quoteDocs?q=${attr(q.id)}">Quote</a>`}
             ${q.crewToken ? `<a class="ad-btn" href="/picklist?t=${attr(q.crewToken)}" target="_blank" rel="noopener">Pick list</a>` : ''}
-            ${phone ? `<a class="ad-btn" href="tel:${attr(phone)}">Call</a>` : ''}
-          </div>
+            ${phone && !staff ? `<a class="ad-btn" href="tel:${attr(phone)}">Call</a>` : ''}`)}
         </li>`;
     };
+
+    return upcoming.length
+        ? '<ul class="db-jobs">' + withWeeks(upcoming, jobRow) + '</ul>'
+        : '<p class="db-empty">No jobs in the next 30 days.</p>';
+}
+
+/* ---------- the page ---------- */
+export function dashboardHtml(ctx) {
+    const { esc, attr, money } = ctx.h;
+    const d = dashboardData(ctx);
+    const todos = todoGroups(ctx);
+    const evc = eventCard(ctx);
+    const trend = (now, last) => {
+        if (!last && !now) return '<span class="db-trend">&nbsp;</span>';
+        if (!last) return '<span class="db-trend is-up">&#9650; new this month</span>';
+        const pct = Math.round(((now - last) / last) * 100);
+        return `<span class="db-trend ${pct >= 0 ? 'is-up' : 'is-down'}">${pct >= 0 ? '&#9650;' : '&#9660;'} ${Math.abs(pct)}% vs last month</span>`;
+    };
+    const card = (label, cents, sub, extra = '') => `
+      <div class="ad-tile">
+        <span class="ad-tile-body"><b class="ad-tile-value">${money(cents)}</b><span class="ad-tile-label">${label}</span>${sub}${extra}</span>
+      </div>`;
+    const hour = new Date().getHours();
+    let greeting = 'Evening';
+    if (hour < 12) greeting = 'Morning';
+    else if (hour < 17) greeting = 'Afternoon';
 
     const max = Math.max(1, ...d.chart.map((m) => m.cents));
     const rems = ctx.reminders || [];
@@ -631,7 +643,7 @@ export function dashboardHtml(ctx) {
 
       <div class="ad-card db-panel">
         <h2>Next 30 days ${d.upcoming.length ? '<span class="db-count">' + d.upcoming.length + '</span>' : ''}</h2>
-        ${d.upcoming.length ? `<ul class="db-jobs">${withWeeks(d.upcoming, jobRow)}</ul>` : '<p class="db-empty">No jobs in the next 30 days.</p>'}
+        ${jobsListHtml(ctx, d.upcoming)}
       </div>
     </div>
 
