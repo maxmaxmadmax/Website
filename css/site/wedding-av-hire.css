@@ -1,0 +1,460 @@
+/* ==========================================================================
+   WEDDING AV HIRE - whitsundays-wedding-av-hire.html, on top of site.css.
+   The banner, eyebrows, tiles and buttons come from site.css. Everything is .wed-
+   Softer and more elegant than the event pages: gold accents, a script line,
+   lots of breathing room.
+
+   HERO       the wedding photo under a warm scrim
+   INTRO      one team, the whole day
+   BANDS      the day, what we supply, where we go, how it works, FAQ
+   CLOSING    book-us band
+   UPSELL     the quieter band at the bottom
+   ========================================================================== */
+#sg-wedding {
+    background: var(--sg-night);
+}
+
+/* The handwritten line above headings (decorative) */
+.wed-script {
+    font-family: var(--sg-font-script);
+    font-size: clamp(1.2rem, 2.2vw, 1.7rem);
+    color: var(--sg-gold);
+    margin: 0 0 10px;
+}
+
+/* ==========================================================================
+   HERO
+   ========================================================================== */
+.wed-hero {
+    min-height: min(88vh, 760px);
+}
+
+.wed-hero-img {
+    object-position: center 40%;
+}
+
+/* darker on the left where the words sit, warm toward the photo */
+.wed-hero-scrim {
+    background:
+        linear-gradient(90deg, rgba(8, 6, 4, 0.92) 0%, rgba(8, 6, 4, 0.62) 48%, rgba(8, 6, 4, 0.25) 100%),
+        linear-gradient(180deg, rgba(0, 0, 0, 0.35) 0%, rgba(0, 0, 0, 0) 40%, var(--sg-night) 100%);
+}
+
+.wed-hero .h-hero span {
+    color: var(--sg-gold);
+}
+
+.wed-hero .lead {
+    max-width: 56ch;
+}
+
+@media (max-width: 760px) {
+    .wed-hero-scrim {
+        background: linear-gradient(180deg, rgba(8, 6, 4, 0.45) 0%, rgba(8, 6, 4, 0.75) 45%, var(--sg-night) 100%);
+    }
+}
+
+/* ==========================================================================
+   INTRO
+   ========================================================================== */
+.wed-intro {
+    padding: clamp(60px, 8vw, 100px) 20px;
+    border-top: 1px solid var(--sg-border);
+    border-bottom: 1px solid var(--sg-border);
+    background: linear-gradient(180deg, var(--sg-ink) 0%, var(--sg-night) 100%);
+}
+
+.wed-intro-inner {
+    max-width: 900px;
+    margin: auto;
+    text-align: center;
+}
+
+.wed-intro h2 {
+    font-family: var(--sg-font-display);
+    font-size: clamp(1.9rem, 4.4vw, 3rem);
+    line-height: 1.04;
+    letter-spacing: -1.2px;
+    text-transform: uppercase;
+    margin: 10px 0 22px;
+}
+
+.wed-intro h2 span {
+    color: var(--sg-gold);
+}
+
+.wed-intro > div > p {
+    max-width: 64ch;
+    margin: 0 auto;
+    color: var(--sg-paper-line);
+    font-size: 1.05rem;
+    line-height: 1.8;
+}
+
+/* One quote / one crew / one contact */
+.wed-promise {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+    list-style: none;
+    margin: 40px 0 0;
+    padding: 0;
+}
+
+.wed-promise li {
+    padding: 22px 16px;
+    border: 1px solid var(--sg-border);
+    border-top: 3px solid var(--sg-gold);
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.02);
+}
+
+.wed-promise b {
+    display: block;
+    font-family: var(--sg-font-display);
+    font-size: 1.3rem;
+    text-transform: uppercase;
+    letter-spacing: -0.4px;
+}
+
+.wed-promise span {
+    display: block;
+    margin-top: 6px;
+    color: var(--sg-dim);
+    font-size: 0.92rem;
+}
+
+@media (max-width: 640px) {
+    .wed-promise {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* ==========================================================================
+   BANDS
+   ========================================================================== */
+.wed-band {
+    max-width: var(--sg-max-width);
+    margin: auto;
+    padding: clamp(50px, 6vw, 84px) 20px;
+}
+
+.wed-band.is-alt {
+    max-width: none;
+    border-top: 1px solid var(--sg-border);
+    border-bottom: 1px solid var(--sg-border);
+    background: linear-gradient(180deg, var(--sg-ink) 0%, var(--sg-night) 100%);
+}
+
+.wed-band.is-alt > * {
+    max-width: var(--sg-max-width);
+    margin-left: auto;
+    margin-right: auto;
+}
+
+.wed-band h2 {
+    font-family: var(--sg-font-display);
+    font-size: clamp(1.8rem, 4vw, 2.6rem);
+    letter-spacing: -1px;
+    text-transform: uppercase;
+    text-align: left;
+    margin: 0;
+}
+
+.wed-band .section-intro {
+    margin: 8px 0 32px;
+    text-align: left;
+    color: var(--sg-dim);
+}
+
+/* The day, moment by moment: a gold line joining the five moments */
+.wed-day {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 22px;
+    list-style: none;
+    margin: 0;
+    padding: 26px 0 0;
+    border-top: 1px solid rgba(212, 175, 55, 0.35);
+}
+
+.wed-day li {
+    position: relative;
+}
+
+.wed-day li::before {
+    content: '';
+    position: absolute;
+    top: -32px;
+    left: 0;
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: var(--sg-gold);
+    box-shadow: 0 0 0 5px var(--sg-night);
+}
+
+.wed-day-n {
+    font-family: var(--sg-font-display);
+    color: var(--sg-gold);
+    font-size: 0.9rem;
+    letter-spacing: 0.1em;
+}
+
+.wed-day h3 {
+    font-family: var(--sg-font-display);
+    font-size: 1.15rem;
+    text-transform: uppercase;
+    letter-spacing: -0.3px;
+    margin: 6px 0 8px;
+}
+
+.wed-day p {
+    margin: 0;
+    color: var(--sg-paper-line);
+    font-size: 0.95rem;
+    line-height: 1.7;
+}
+
+@media (max-width: 980px) {
+    .wed-day {
+        grid-template-columns: 1fr;
+        gap: 26px;
+        padding: 0 0 0 26px;
+        border-top: 0;
+        border-left: 1px solid rgba(212, 175, 55, 0.35);
+    }
+
+    .wed-day li::before {
+        top: 6px;
+        left: -32px;
+    }
+}
+
+/* What we supply / where we go: tiles with a gold top edge */
+.wed-kit,
+.wed-places {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+    gap: 18px;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.wed-kit .tile,
+.wed-places .tile {
+    border-top: 2px solid rgba(212, 175, 55, 0.55);
+}
+
+.wed-places a {
+    display: inline-block;
+    margin-top: 6px;
+    color: var(--sg-gold);
+}
+
+/* How it works: three numbered steps */
+.wed-steps {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+    gap: 22px;
+    list-style: none;
+    margin: 30px 0 0;
+    padding: 0;
+    counter-reset: step;
+}
+
+.wed-steps li {
+    counter-increment: step;
+    padding: 26px 22px;
+    border: 1px solid var(--sg-border);
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.02);
+}
+
+.wed-steps li::before {
+    content: counter(step);
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    margin-bottom: 14px;
+    border-radius: 50%;
+    border: 1px solid var(--sg-gold);
+    color: var(--sg-gold);
+    font-family: var(--sg-font-display);
+}
+
+.wed-steps h3 {
+    font-family: var(--sg-font-display);
+    font-size: 1.15rem;
+    text-transform: uppercase;
+    margin: 0 0 8px;
+}
+
+.wed-steps p {
+    margin: 0;
+    color: var(--sg-paper-line);
+    line-height: 1.7;
+}
+
+/* FAQ: tap a question to open it */
+.wed-faq {
+    max-width: 860px;
+    margin-top: 28px;
+}
+
+.wed-faq details {
+    border-bottom: 1px solid var(--sg-border);
+}
+
+.wed-faq summary {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 18px 0;
+    cursor: pointer;
+    list-style: none;
+    font-weight: 600;
+    font-size: 1.02rem;
+}
+
+.wed-faq summary::-webkit-details-marker {
+    display: none;
+}
+
+.wed-faq summary::after {
+    content: '+';
+    flex: 0 0 auto;
+    color: var(--sg-gold);
+    font-size: 1.4rem;
+    line-height: 1;
+}
+
+.wed-faq details[open] summary::after {
+    content: '\2013';
+}
+
+.wed-faq details p {
+    margin: 0 0 20px;
+    color: var(--sg-paper-line);
+    line-height: 1.75;
+    max-width: 68ch;
+}
+
+/* ==========================================================================
+   CLOSING
+   ========================================================================== */
+.wed-cta {
+    padding: clamp(60px, 8vw, 110px) 20px;
+    border-top: 1px solid var(--sg-border);
+    background:
+        linear-gradient(90deg, rgba(8, 6, 4, 0.94) 0%, rgba(8, 6, 4, 0.7) 60%, rgba(8, 6, 4, 0.55) 100%),
+        url('/data/images/services/weddings.webp') center 60% / cover no-repeat;
+}
+
+.wed-cta-inner {
+    max-width: var(--sg-max-width);
+    margin: auto;
+}
+
+.wed-cta h2 {
+    font-family: var(--sg-font-display);
+    font-size: clamp(2rem, 5vw, 3.4rem);
+    line-height: 0.96;
+    letter-spacing: -1.5px;
+    text-transform: uppercase;
+    text-align: left;
+    margin: 0;
+}
+
+.wed-cta h2 span {
+    color: var(--sg-gold);
+}
+
+.wed-cta p {
+    max-width: 52ch;
+    margin: 18px 0 26px;
+    color: var(--sg-paper-line);
+    line-height: 1.7;
+}
+
+.wed-cta p.wed-script {
+    margin: 0 0 10px;
+    color: var(--sg-gold);
+}
+
+.wed-cta p.wed-send-label {
+    margin: 22px 0 0;
+    color: var(--sg-dim);
+    font-family: var(--sg-font-accent);
+    font-size: 0.7rem;
+    font-weight: bold;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+}
+
+.wed-send {
+    list-style: none;
+    margin: 12px 0 0;
+    padding: 0;
+    counter-reset: send;
+    max-width: 52ch;
+}
+
+.wed-send li {
+    counter-increment: send;
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    padding: 7px 0;
+    border-bottom: 1px solid var(--sg-border);
+    color: var(--sg-paper-line);
+}
+
+.wed-send li:last-child {
+    border-bottom: 0;
+}
+
+.wed-send li::before {
+    content: counter(send);
+    flex: 0 0 auto;
+    width: 22px;
+    color: var(--sg-gold);
+    font-family: var(--sg-font-display);
+}
+
+/* ==========================================================================
+   UPSELL
+   ========================================================================== */
+.wed-upsell {
+    padding: clamp(34px, 5vw, 56px) 20px;
+    border-top: 1px solid var(--sg-border);
+    background: var(--sg-night);
+}
+
+.wed-upsell-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 28px;
+    flex-wrap: wrap;
+    max-width: var(--sg-max-width);
+    margin: auto;
+}
+
+.wed-upsell h2 {
+    font-family: var(--sg-font-display);
+    font-size: clamp(1.4rem, 3vw, 2rem);
+    letter-spacing: -0.8px;
+    text-transform: uppercase;
+    text-align: left;
+    margin: 0 0 10px;
+}
+
+.wed-upsell p {
+    max-width: 52ch;
+    margin: 0;
+    color: var(--sg-dim);
+    line-height: 1.7;
+}
