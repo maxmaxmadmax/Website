@@ -32,11 +32,11 @@
      17. Helpers
    -------------------------------------------------------------------------- */
 
-import { firebaseConfig, functionsRegion, eventId as defaultEventId, isFirebaseConfigured } from './firebase-config.js?v=957';
+import { firebaseConfig, functionsRegion, eventId as defaultEventId, isFirebaseConfigured } from './firebase-config.js?v=958';
 
-import { VendorMap, previewLayout, previewCategories } from './vendor-map.js?v=957';
-import { termBodyHtml } from './terms-data.js?v=957';
-import { VENDOR_TERMS, VENDOR_TERMS_INTRO, VENDOR_TERMS_OUTRO, VENDOR_TERMS_VERSION } from './vendor-terms-data.js?v=957';
+import { VendorMap, previewLayout, previewCategories } from './vendor-map.js?v=958';
+import { termBodyHtml } from './terms-data.js?v=958';
+import { VENDOR_TERMS, VENDOR_TERMS_INTRO, VENDOR_TERMS_OUTRO, VENDOR_TERMS_VERSION } from './vendor-terms-data.js?v=958';
 
 /* ---------------------------------------------------------------- 1. Settings */
 
@@ -432,10 +432,21 @@ async function loadEvents() {
     }
 }
 
+/*  PAST EVENTS: once the day has gone (Bowen time) an event leaves this page -
+    it lives under Previous Events on /events instead (Max, 10 Dec 2026). */
+function todayBowen() {
+    try {
+        return new Date().toLocaleDateString('en-CA', { timeZone: 'Australia/Brisbane' });
+    } catch {
+        return new Date().toISOString().slice(0, 10);
+    }
+}
+const isPastEvent = (ev) => !!ev && !!ev.dateISO && String(ev.dateISO) < todayBowen();
+
 /* Keep the vendor-visible events, soonest first, and draw them. */
 function showEvents(rows) {
     state.events = rows
-        .filter((ev) => EVENT_STATUS[ev.status])
+        .filter((ev) => EVENT_STATUS[ev.status] && !isPastEvent(ev))
         .sort((a, b) => String(a.dateISO || '').localeCompare(String(b.dateISO || '')));
     state.eventsLoaded = true;
     renderEvents();
@@ -492,7 +503,13 @@ function renderEvents() {
 /* Phone share sheet, or copy the link on a computer. */
 async function shareEvent(btn) {
     const url = 'https://www.soundzgood.com.au/vendor-signup';
-    const text = 'Market stalls are open for Eatz & Beatz Halloween Edition - Sat 31 Oct, Bowen Sports Complex. Food vans have sold out!';
+    const ev = (state.events || []).find((e) => e.status === 'open') || {};
+    const text =
+        'Vendor applications are open for ' +
+        (ev.name || 'our next event') +
+        (ev.dateLabel || ev.dateISO ? ' - ' + (ev.dateLabel || ev.dateISO) : '') +
+        (ev.venue ? ', ' + ev.venue : '') +
+        '.';
     try {
         if (navigator.share) {
             await navigator.share({ title: 'Eatz & Beatz - market stalls', text, url });
@@ -1297,6 +1314,22 @@ async function loadExistingBooking() {
         const b = snap.data();
         if (b.uid !== state.user.uid) return;
 
+        // OLD EVENT: a booking for an event that has passed is not picked up again
+        let bEvent = state.events.find((e) => e.id === b.eventId) || null;
+        if (!bEvent && b.eventId) {
+            try {
+                const { doc, getDoc } = fb.f;
+                const evSnap = await getDoc(doc(fb.db, 'events', b.eventId));
+                if (evSnap.exists()) bEvent = { id: evSnap.id, ...evSnap.data() };
+            } catch {
+                /* can't tell - carry on as before */
+            }
+        }
+        if (isPastEvent(bEvent)) {
+            localStorage.removeItem('sg-vendor-booking');
+            return;
+        }
+
         if (b.status === 'confirmed') {
             state.confirmed = { id: snap.id, ...b };
             showConfirmation();
@@ -1308,18 +1341,7 @@ async function loadExistingBooking() {
         // The event first - everything else in the booking belongs to it.
         if (b.eventId && b.eventId !== state.eventId) {
             state.eventId = b.eventId;
-            state.event = state.events.find((e) => e.id === b.eventId) || null;
-
-            if (!state.event) {
-                // The event list may not have landed yet, so read this one directly.
-                try {
-                    const { doc, getDoc } = fb.f;
-                    const evSnap = await getDoc(doc(fb.db, 'events', b.eventId));
-                    if (evSnap.exists()) state.event = { id: evSnap.id, ...evSnap.data() };
-                } catch (evErr) {
-                    console.warn('Could not read the event for a restored booking', evErr);
-                }
-            }
+            state.event = bEvent; // read above (the event list may not have landed yet)
 
             subscribeToEvent();
         }
@@ -2562,6 +2584,13 @@ function paidLabel(b) {
     return b.paymentStatus === 'free' ? 'Free' : '-';
 }
 
+/* "Eatz & Beatz - Easter · 2027-03-27 · Bowen Sports Complex. " for the booked event */
+function confirmedEventLine(b) {
+    const ev = (state.events || []).find((e) => e.id === b.eventId) || state.event || {};
+    const bits = [ev.name, ev.dateLabel || ev.dateISO, ev.venue].filter(Boolean).map(escapeHtml);
+    return bits.length ? bits.join(' &middot; ') + '. ' : '';
+}
+
 function showConfirmation() {
     const wrap = document.getElementById('vs-confirmed');
     const confirming = document.getElementById('vs-confirming');
@@ -2588,8 +2617,7 @@ function showConfirmation() {
       </dl>
 
       <p class="vs-confirm-note">
-        Eatz &amp; Beatz Halloween Edition &middot; Saturday 31 October 2026 &middot;
-        Bowen Sports Complex. We'll email your bump-in time and site details closer
+        ${confirmedEventLine(b)}We'll email your bump-in time and site details closer
         to the date.
       </p>
 

@@ -31,8 +31,8 @@ export const firebaseConfig = {
    setGlobalOptions in functions/index.js. */
 export const functionsRegion = 'australia-southeast1';
 
-/* The event being sold. Matches the document id created by seedEvent. */
-export const eventId = 'eatz-beatz-halloween-2026';
+/* The event being sold now (vendor + sponsor pages, admin start-up). Change it when the next event takes over. */
+export const eventId = 'eatz-and-beatz-easter-2027';
 
 /* True once the placeholders above have been filled in. The page checks this
    and, if false, runs in preview mode rather than throwing errors at people. */
