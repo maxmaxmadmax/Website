@@ -175,7 +175,7 @@
     list-style: none;
     margin: 0;
     padding: 26px 0 0;
-    border-top: 1px solid rgba(212, 175, 55, 0.35);
+    border-top: 1px solid rgba(255, 183, 0, 0.35);
 }
 
 .wed-day li {
@@ -222,7 +222,7 @@
         gap: 26px;
         padding: 0 0 0 26px;
         border-top: 0;
-        border-left: 1px solid rgba(212, 175, 55, 0.35);
+        border-left: 1px solid rgba(255, 183, 0, 0.35);
     }
 
     .wed-day li::before {
@@ -244,7 +244,7 @@
 
 .wed-kit .tile,
 .wed-places .tile {
-    border-top: 2px solid rgba(212, 175, 55, 0.55);
+    border-top: 2px solid rgba(255, 183, 0, 0.55);
 }
 
 .wed-places a {
