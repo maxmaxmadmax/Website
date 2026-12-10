@@ -637,6 +637,10 @@ function wireChrome() {
             btn.textContent = 'Sign In';
         }
     });
+    // sign-in code is ready: turn the button on
+    const signBtn = document.getElementById('ad-login-submit');
+    signBtn.disabled = false;
+    signBtn.textContent = 'Sign In';
 
     document.getElementById('ad-signout').addEventListener('click', () => {
         fb.a.signOut(fb.auth);
