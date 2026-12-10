@@ -824,12 +824,6 @@
     padding: 3px 9px !important;
     font-size: 11.5px !important;
 }
-.db-invtag {
-    background: var(--ad-orange-soft);
-    color: var(--ad-orange-dark);
-    font-weight: 700;
-    text-decoration: none;
-}
 /* roster rows line up; location box */
 
 .ad-rate-mid {

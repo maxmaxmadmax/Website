@@ -10,9 +10,9 @@
    counts in the month it was last paid (lastPaidAt / paidAt / acceptedAt).
    ========================================================================== */
 
-import { isBooked, pickLineProgress } from './stock.js?v=963';
-import { stageOf, lateFeeDue } from './sales-pipeline.js?v=963';
-import { SPONSOR_LEVELS, SPONSOR_GOAL_CENTS } from '../site/sponsor-data.js?v=963';
+import { isBooked, pickLineProgress } from './stock.js?v=964';
+import { lateFeeDue } from './sales-pipeline.js?v=964';
+import { SPONSOR_LEVELS, SPONSOR_GOAL_CENTS } from '../site/sponsor-data.js?v=964';
 
 const LEVEL = Object.fromEntries(SPONSOR_LEVELS.map((l) => [l.key, l]));
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -450,10 +450,13 @@ function countdown(days) {
 
 /*  THE JOB LIST - "Next 30 days" on the Dashboard and the Job Board tab.
     Grouped This week / Next week / Later.
-    staff = the crew's copy for the Job Board link: no buttons, prices,
-    invoices or phone numbers (only the Pick list link stays). */
+    Max (11 Dec 2026): the dashboard shows EXACTLY what the crew see - no
+    amounts, invoices or client phone numbers anywhere in this list.
+    staff = the crew's copy: also drops the admin-only buttons (Crew picker,
+    Quote, Vendors, Map) that only work signed in. Pick list stays. */
 export function jobsListHtml(ctx, upcoming, staff = false) {
-    const { esc, attr, money } = ctx.h;
+    const { esc, attr } = ctx.h;
+    const pickBtn = (t) => (t ? `<a class="ad-btn" href="/picklist?t=${attr(t)}" target="_blank" rel="noopener">Pick list</a>` : '');
     const acts = (html) => (html.trim() ? '<div class="db-job-acts">' + html + '</div>' : '');
     const eventRow = (q) => {
         const c = q.customer;
@@ -476,18 +479,10 @@ export function jobsListHtml(ctx, upcoming, staff = false) {
           ${staff ? '' : acts('<a class="ad-btn" href="#/vendors">Vendors</a> <a class="ad-btn" href="#/map">Map</a>')}
         </li>`;
     };
-    // the pub night invoice for a gig, as a tag
-    const invoiceTag = (q) => {
-        const venue = pubCore(q.customer.eventVenue);
-        const inv = (ctx.quotes || []).find(
-            (x) => x.pubNight && x.pubDate === q.hire.startDate && pubCore(x.pubVenue) === venue && x.status !== 'cancelled'
-        );
-        if (!inv) return '';
-        let word = 'Invoice sent';
-        if (inv.status === 'approved') word = 'Invoice ready';
-        else if (inv.paymentStatus === 'paid' || inv.status === 'paid') word = 'Paid';
-        return ` <a class="ad-pill ad-pill-grey db-invtag" href="#/quoteDocs?q=${attr(inv.id)}">${esc(word)} &middot; ${esc(money(inv.totalCents))}</a>`;
-    };
+    // a gig night's pick list is its pub invoice's, once crew are on it
+    const gigPick = (q) =>
+        ((ctx.quotes || []).find((x) => (x.pubBookings || []).includes(q.bookingId) && x.status !== 'cancelled' && x.crewToken) || {})
+            .crewToken;
     const gigPills = (q) => {
         if (q.noDj) return '<span class="ad-pill ad-pill-red">No DJ booked</span>';
         let extra = '';
@@ -499,7 +494,6 @@ export function jobsListHtml(ctx, upcoming, staff = false) {
         const c = q.customer;
         const ok = !q.noDj && q.gigStatus === 'confirmed';
         const crew = ((ctx.gigCrew || {})[q.bookingId] || {}).crewAssigned || [];
-        const cu = (ctx.customers || []).find((x) => x.id === q.customerId);
         return `
         <li class="db-job is-gig ${ok ? 'is-confirmed' : 'is-pending'}">
           <div class="db-job-date"><b>${esc(shortDate(q.hire.startDate))}</b>${stateTag(ok)}</div>
@@ -507,36 +501,27 @@ export function jobsListHtml(ctx, upcoming, staff = false) {
             <p class="db-job-who">${esc(c.name)}${c.eventName ? ' &middot; <span>' + esc(c.eventName) + '</span>' : ''}</p>
             ${c.eventVenue ? `<p class="db-job-sub">${esc(c.eventVenue)}</p>` : ''}
             ${crew.length ? `<p class="db-job-sub">Setup: ${esc(crew.map((x) => x.name).join(', '))}</p>` : ''}
-            <p class="db-job-tags">${gigPills(q)}${staff ? '' : invoiceTag(q)}</p>
+            <p class="db-job-tags">${gigPills(q)}</p>
           </div>
           <div class="db-job-wx">${weatherBox(ctx.weather && ctx.weather[q.id], esc)}</div>
-          ${
-              staff
-                  ? ''
-                  : acts(`
-            ${cu && cu.phone ? `<a class="ad-btn" href="tel:${attr(cu.phone)}">Call</a>` : ''}
-            ${q.bookingId ? `<button type="button" class="ad-btn" data-gig-crew="${attr(q.bookingId)}">&#128119; Crew</button>` : ''}
-            <a class="ad-btn${q.noDj ? ' ad-btn-primary' : ''}" href="#/entertainment">${q.noDj ? 'Book a DJ' : 'Entertainment'}</a>`)
-          }
+          ${acts(
+              (q.bookingId && !staff
+                  ? `<button type="button" class="ad-btn" data-gig-crew="${attr(q.bookingId)}">&#128119; Crew</button>`
+                  : '') + (q.bookingId ? pickBtn(gigPick(q)) : '')
+          )}
         </li>`;
     };
     const jobRow = (q) => {
         if (q.isEvent) return eventRow(q);
         if (q.isGig) return gigRow(q);
         const c = q.customer || {};
-        const st = stageOf(q);
         const pp = q.crewToken ? pickLineProgress(q) : null;
         const crew = (q.lines || [])
             .filter((l) => l.resType || l.type === 'labour')
             .map((l) => String(l.name || '').trim())
             .filter(Boolean);
-        const phone = String(c.phone || '').replace(/[^0-9+]/g, '');
         const booked = isBooked(q);
-        const owing = owingOf(q);
-        let pill = st.status[0];
-        if (staff) pill = booked ? 'Booked' : 'Not confirmed yet';
-        else if (owing > 0 && booked)
-            pill = (q.jobConfirmedAt && !q.paymentStatus ? 'Confirmed · pay later · ' : 'Deposit in · ') + money(owing) + ' owing';
+        const pill = booked ? 'Booked' : 'Not confirmed yet';
         let crewTag = '';
         if ((q.crewAssigned || []).length) {
             crewTag = `<span class="ad-pill ad-pill-grey db-crewtag">&#128119; ${esc(q.crewAssigned.map((x) => x.name.split(' ')[0]).join(', '))}</span>`;
@@ -548,7 +533,7 @@ export function jobsListHtml(ctx, upcoming, staff = false) {
             <p class="db-job-who">${esc(who(q))}${c.eventName ? ' &middot; <span>' + esc(c.eventName) + '</span>' : ''}</p>
             ${c.eventVenue ? `<p class="db-job-sub">${esc(c.eventVenue)}</p>` : ''}
             <p class="db-job-tags">
-              <span class="ad-pill ad-pill-${st.status[1]}">${esc(pill)}</span>
+              <span class="ad-pill ad-pill-${booked ? 'green' : 'grey'}">${esc(pill)}</span>
               ${pp && pp.lines ? `<span class="ad-pill ad-pill-grey">${pp.returned === pp.lines ? 'All gear back' : pp.packed + ' of ' + pp.lines + ' packed'}</span>` : ''}
               ${crewTag}
               ${crew.length ? `<span class="ad-pill ad-pill-grey">${esc(crew.slice(0, 3).join(', '))}${crew.length > 3 ? ' +' + (crew.length - 3) : ''}</span>` : ''}
@@ -558,8 +543,7 @@ export function jobsListHtml(ctx, upcoming, staff = false) {
           ${acts(`
             ${staff ? '' : `<button type="button" class="ad-btn" data-crew="${attr(q.id)}">&#128119; Crew</button>`}
             ${staff ? '' : `<a class="ad-btn" href="#/quoteDocs?q=${attr(q.id)}">Quote</a>`}
-            ${q.crewToken ? `<a class="ad-btn" href="/picklist?t=${attr(q.crewToken)}" target="_blank" rel="noopener">Pick list</a>` : ''}
-            ${phone && !staff ? `<a class="ad-btn" href="tel:${attr(phone)}">Call</a>` : ''}`)}
+            ${pickBtn(q.crewToken)}`)}
         </li>`;
     };
 
