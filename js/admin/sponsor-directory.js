@@ -10,8 +10,8 @@
     One sponsor per industry: once a business in an industry has said yes
     to the event picked, the others in that industry show "industry taken". */
 
-import { spAvatar, spColor } from './messages.js?v=985';
-import { SPONSOR_LEVELS } from '../site/sponsor-data.js?v=985';
+import { spAvatar, spColor } from './messages.js?v=987';
+import { SPONSOR_LEVELS } from '../site/sponsor-data.js?v=987';
 
 /* what to ask for, from the score */
 const ASK = { 5: 'gold', 4: 'silver', 3: 'bronze', 2: 'supporter', 1: 'supporter' };
@@ -415,13 +415,17 @@ function panelHtml(ctx, list, evOf, taken) {
       <section class="spd-box spd-deals"><h3>Sponsorship history <small>what they have given, to anyone</small></h3>
         ${
             b.hist.deals.length
-                ? `<table class="ad-table spd-deal-table"><thead><tr><th>Event</th><th>Year</th><th>$</th><th>What · how you know</th><th></th></tr></thead><tbody>${b.hist.deals
+                ? `<div class="spd-dlist">${b.hist.deals
                       .map((d) =>
                           d.ours
-                              ? `<tr><td>${h.esc(d.event)} <i class="spd-ours">ours</i></td><td>${d.year || ''}</td><td class="spd-num">${gave(d)}</td><td>${h.esc(d.what || '')}</td><td></td></tr>`
-                              : `<tr class="spd-deal-edit" data-spd-deal="${d.at}"><td><input class="ad-input" data-k="event" value="${h.attr(d.event || '')}" maxlength="80"></td><td><input class="ad-input" data-k="year" type="number" value="${d.year || ''}"></td><td><input class="ad-input" data-k="amount" inputmode="decimal" placeholder="$" value="${d.amountCents ? Math.round(d.amountCents / 100) : ''}"></td><td><input class="ad-input" data-k="what" value="${h.attr([d.what, d.source].filter(Boolean).join(' · '))}" maxlength="160"></td><td><button type="button" class="ad-linkish" data-spd-dealdel="${d.at}" title="Remove">&times;</button></td></tr>`
+                              ? `<div class="spd-dcard is-ours"><div class="spd-dtop"><b>${h.esc(d.event)}</b> <i class="spd-ours">ours</i><span>${d.year || ''}</span><b>${gave(d)}</b></div>${d.what ? `<p>${h.esc(d.what)}</p>` : ''}</div>`
+                              : `<div class="spd-dcard" data-spd-deal="${d.at}">
+            <div class="spd-dtop"><input class="ad-input spd-dev" data-k="event" value="${h.attr(d.event || '')}" maxlength="80" placeholder="Event or club" aria-label="Event"><button type="button" class="ad-linkish spd-ddel" data-spd-dealdel="${d.at}" title="Remove this deal">&times;</button></div>
+            <div class="spd-drow"><label>Year<input class="ad-input" data-k="year" type="number" value="${d.year || ''}"></label><label>Gave $<input class="ad-input" data-k="amount" inputmode="decimal" placeholder="not known" value="${d.amountCents ? Math.round(d.amountCents / 100) : ''}"></label></div>
+            <label class="spd-dwhat">What &middot; how you know<textarea class="ad-input" data-k="what" rows="2" maxlength="160">${h.esc([d.what, d.source].filter(Boolean).join(' · '))}</textarea></label>
+          </div>`
                       )
-                      .join('')}</tbody></table>
+                      .join('')}</div>
         <p class="ad-seat-hint">Best known: <b>${h.esc(b.hist.bestLabel)}</b> &rarr; suggested ask <b>${money0(ask.cents)}</b> (${h.esc(ask.label)}).</p>`
                 : '<p class="ad-seat-hint">Nothing known yet. Look at the Show, the Fishing Classic, the footy club, the school fete - who they back and how much - and log it here. That sets the ask.</p>'
         }
