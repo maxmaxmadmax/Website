@@ -8,9 +8,7 @@
    Where the event stands: applied, in, paid, ground left. Sits above the
    vendor list because every number is a count of the rows underneath.
    ========================================================================= */
-function statsStrip() {
-    const apps = realApplications();
-
+function statsStrip(apps, oneEvent) {
     /*  Out of the running: turned away, or gone of their own accord. They
       still show in the list, but they are not pending anything and they do
       not owe anybody money, so they are kept out of those counts. */
@@ -39,7 +37,7 @@ function statsStrip() {
         ['Unpaid', unpaid, 'still owing', 'is-amber', { payment: 'unpaid' }],
         ['Sites filled', filled, pct(filled, state.sites.length) + ' of the ground', 'is-blue', null],
         ['Sites available', available, 'still to sell', '', null]
-    ];
+    ].filter((c) => oneEvent || c[4]); // sites belong to one event
 
     return `
     <div class="ad-tiles">
@@ -199,7 +197,7 @@ function wireFilters() {
         });
 }
 
-function listTable(rows) {
+function listTable(rows, showEvent) {
     if (!rows.length) {
         return `<p class="ad-empty">Nothing matches those filters.</p>`;
     }
@@ -208,7 +206,7 @@ function listTable(rows) {
     <div class="ad-table-wrap">
       <table class="ad-table">
         <thead><tr>
-          <th>Vendor</th><th>Type</th><th>Category</th><th>Site</th>
+          <th>Vendor</th>${showEvent ? '<th>Event</th>' : ''}<th>Type</th><th>Category</th><th>Site</th>
           <th>Status</th><th>Payment</th><th>Applied</th>
         </tr></thead>
         <tbody>
@@ -220,6 +218,7 @@ function listTable(rows) {
                 <span class="ad-cell-strong">${esc(vendorName(b))}</span>
                 <span class="ad-cell-sub">${esc((b.business && b.business.email) || '')}</span>
               </td>
+              ${showEvent ? `<td class="ad-cell-muted">${esc(eventNameOf(b.eventId))}</td>` : ''}
               <td>${typePill(b.vendorType)}</td>
               <td class="ad-cell-muted">${esc(b.categoryName || '—')}</td>
               <td>${esc(b.siteLabel || '—')}</td>
@@ -237,10 +236,39 @@ function listTable(rows) {
 function wireRows() {
     document.querySelectorAll('[data-open]').forEach((row) => {
         row.addEventListener('click', () => {
-            state.openBookingId = row.getAttribute('data-open');
+            const id = row.getAttribute('data-open');
+            const b = (state.allBookings || []).find((x) => x.id === id);
+            if (b && b.eventId && b.eventId !== state.activeEventId) setActiveEvent(b.eventId);
+            state.openBookingId = id;
             render();
         });
     });
+}
+
+/*  EVERY VENDOR (Max, 11 Dec 2026): the Vendors page shows everyone in the
+    database across all events, with an event picker (All events first).
+    Opening a vendor from another event switches the admin to that event. */
+function watchAllVendors() {
+    if (state.allBookingsOn) return;
+    state.allBookingsOn = true;
+    fb.f.onSnapshot(
+        fb.f.collection(fb.db, 'bookings'),
+        (snap) => {
+            state.allBookings = snapRows(snap).sort((a, b) => secs(b.createdAt) - secs(a.createdAt));
+            render();
+        },
+        (err) => console.error('all vendors', err)
+    );
+}
+function vendorSource() {
+    const pick = state.vendorEvent || 'all';
+    if (!state.allBookings) return pick === 'all' || pick === state.activeEventId ? realApplications() : [];
+    return state.allBookings.filter((b) => (b.status !== 'draft' || b.siteId) && (pick === 'all' || b.eventId === pick));
+}
+function vendorEventPicker() {
+    const pick = state.vendorEvent || 'all';
+    const opt = (v, l) => `<option value="${attr(v)}"${v === pick ? ' selected' : ''}>${esc(l)}</option>`;
+    return `<select id="ad-v-event" class="ad-select" aria-label="Event">${opt('all', 'All events')}${state.events.map((e) => opt(e.id, e.name || e.id)).join('')}</select>`;
 }
 
 /*  Both list views are the same page with a different starting set, and
@@ -248,10 +276,12 @@ function wireRows() {
 function listView(title, blurb, pick, opts = {}) {
     return {
         html() {
-            const all = realApplications().filter(pick);
+            const src = opts.stats ? vendorSource() : realApplications();
+            const all = src.filter(pick);
             const rows = applyFilters(all);
             const total = all.length;
-            const ev = state.events.find((e) => e.id === state.activeEventId);
+            const pickEv = opts.stats ? state.vendorEvent || 'all' : state.activeEventId;
+            const ev = state.events.find((e) => e.id === pickEv);
 
             return `
         <div class="ad-page-head">
@@ -260,6 +290,7 @@ function listView(title, blurb, pick, opts = {}) {
             <p>${esc(blurb)}${ev && opts.stats ? ' &middot; ' + esc(ev.name || ev.id) : ''}</p>
           </div>
           <div class="ad-page-actions">
+            ${opts.stats ? vendorEventPicker() : ''}
             <span class="ad-count">${rows.length}${rows.length === total ? '' : ' of ' + total}</span>
             <button type="button" class="ad-btn ad-btn-orange" id="ad-add-open">
               Add vendor
@@ -267,12 +298,12 @@ function listView(title, blurb, pick, opts = {}) {
           </div>
         </div>
 
-        ${opts.stats ? statsStrip() : ''}
+        ${opts.stats ? statsStrip(all, pickEv !== 'all' && pickEv === state.activeEventId) : ''}
 
         ${filterBar()}
 
         <section class="ad-card ad-panel">
-          ${listTable(rows)}
+          ${listTable(rows, opts.stats && pickEv === 'all')}
         </section>
 
         ${addVendorForm()}
@@ -280,7 +311,17 @@ function listView(title, blurb, pick, opts = {}) {
         },
 
         wire() {
-            if (opts.stats) wireStats();
+            if (opts.stats) {
+                wireStats();
+                watchAllVendors();
+                const pk = document.getElementById('ad-v-event');
+                if (pk)
+                    pk.addEventListener('change', () => {
+                        state.vendorEvent = pk.value;
+                        if (pk.value !== 'all' && pk.value !== state.activeEventId) setActiveEvent(pk.value);
+                        else render();
+                    });
+            }
             wireFilters();
             wireRows();
             wireAddVendor();
@@ -405,7 +446,7 @@ function wireAddVendor() {
     them. Applications is the short list of people still waiting on a
     decision, so it is somewhere to work through rather than somewhere to
     look things up. Anyone already decided on is found in Vendors. */
-VIEWS.vendors = listView('Vendors', 'Everyone who has applied, newest first.', () => true, { stats: true });
+VIEWS.vendors = listView('Vendors', 'Every vendor in the database, newest first.', () => true, { stats: true });
 
 VIEWS.applications = listView('Applications', 'Still waiting on a decision.', (b) => ['pending', 'waitlisted'].includes(bucket(b)));
 
@@ -472,7 +513,8 @@ async function runAction(button, name, data) {
 function detailPanel() {
     if (!state.openBookingId) return '';
 
-    const b = state.bookings.find((x) => x.id === state.openBookingId);
+    const b =
+        state.bookings.find((x) => x.id === state.openBookingId) || (state.allBookings || []).find((x) => x.id === state.openBookingId);
     if (!b) return '';
 
     const biz = b.business || {};
