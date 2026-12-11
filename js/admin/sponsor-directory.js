@@ -10,8 +10,8 @@
     One sponsor per industry: once a business in an industry has said yes
     to the event picked, the others in that industry show "industry taken". */
 
-import { spAvatar, spColor } from './messages.js?v=983';
-import { SPONSOR_LEVELS } from '../site/sponsor-data.js?v=983';
+import { spAvatar, spColor } from './messages.js?v=985';
+import { SPONSOR_LEVELS } from '../site/sponsor-data.js?v=985';
 
 /* what to ask for, from the score */
 const ASK = { 5: 'gold', 4: 'silver', 3: 'bronze', 2: 'supporter', 1: 'supporter' };
@@ -60,30 +60,6 @@ function suggestedAsk(b) {
         basis: b.budgetCents ? 'your budget guess' : 'from the stars'
     };
 }
-/* why this score, in a few words */
-function whyScore(b) {
-    const w = [];
-    if (b.size === 'corp' || b.size === 'large') w.push('big employer');
-    else if (b.size === 'medium') w.push('mid-size');
-    if (b.local === 'bowen') w.push('Bowen local');
-    else if (b.local === 'whitsundays') w.push('Whitsundays');
-    if (b.hist && b.hist.last)
-        w.push('gave ' + money0(b.hist.last.amountCents) + ' to ' + b.hist.last.event + (b.hist.last.year ? ' ' + b.hist.last.year : ''));
-    else if (b.hist && b.hist.best)
-        w.push(
-            (tierWord(b.hist.bestTier) || 'sponsor') +
-                ' at ' +
-                b.hist.best.event +
-                (b.hist.best.year ? ' ' + b.hist.best.year : '') +
-                (b.hist.deals.length > 1 ? ' +' + (b.hist.deals.length - 1) + ' more' : '')
-        );
-    if (b.hist && b.hist.backed) w.push('backed us ' + b.hist.backed + 'x');
-    if (b.budgetCents) w.push('budget guess $' + Math.round(b.budgetCents / 100));
-    if (b.facebook || b.instagram) w.push('on socials');
-    if (b.gives) w.push('gives ' + ({ cash: 'cash', inkind: 'in-kind', prize: 'prizes', mix: 'cash + prizes' }[b.gives] || b.gives));
-    return w.join(' · ') || 'no facts yet - open and fill in size, how local, budget';
-}
-
 const STAGES = [
     ['idea', 'Idea'],
     ['research', 'Researching'],
@@ -238,7 +214,7 @@ function history(b, sponsors, evOf) {
 
 export function sponsorDirHtml(ctx) {
     const { state, h } = ctx;
-    const f = state.spDir || (state.spDir = { tab: 'pot', q: '', stage: '', industry: '', event: '' });
+    const f = state.spDir || (state.spDir = { tab: 'biz', q: '', stage: '', industry: '', event: '' });
     const events = (state.events || []).slice().sort((a, b) => String(b.dateISO || '').localeCompare(String(a.dateISO || '')));
     const evOf = Object.fromEntries(events.map((e) => [e.id, e]));
     const sponsors = state.sponsorsAll || [];
@@ -307,55 +283,6 @@ export function sponsorDirHtml(ctx) {
     </table></div>`;
     };
 
-    /* POTENTIAL: per open industry, the best business we have not asked yet */
-    const potentialTab = () => {
-        const open = list.filter((b) => !['no', 'sponsor', 'asked'].includes(b.stage || 'idea') && !taken(b));
-        const byInd = byIndustry(open).groups;
-        const rows = Object.keys(byInd)
-            .map((ind) => {
-                const g = byInd[ind].sort(
-                    (a, b) => b.score - a.score || b.hist.bestTier - a.hist.bestTier || b.hist.backed - a.hist.backed
-                );
-                return { ind, best: g[0], others: g.length - 1, ask: suggestedAsk(g[0]) };
-            })
-            .sort(
-                (a, b) =>
-                    b.best.score - a.best.score ||
-                    b.best.hist.bestTier - a.best.hist.bestTier ||
-                    b.ask.cents - a.ask.cents ||
-                    a.ind.localeCompare(b.ind)
-            );
-        const total = rows.reduce((t, r) => t + r.ask.cents, 0);
-        const takenRows = Object.keys(takenBy).sort();
-        return `<div class="spd-pot">
-      <div class="ad-tiles">
-        <div class="ad-tile"><span class="ad-tile-ico is-orange">&#127919;</span><span class="ad-tile-body"><b class="ad-tile-value">${money0(total)}</b><span class="ad-tile-label">Potential on the table</span></span></div>
-        <div class="ad-tile"><span class="ad-tile-ico is-blue">&#128269;</span><span class="ad-tile-body"><b class="ad-tile-value">${rows.length}</b><span class="ad-tile-label">Open industries with a candidate</span></span></div>
-        <div class="ad-tile"><span class="ad-tile-ico is-green">&#10003;</span><span class="ad-tile-body"><b class="ad-tile-value">${takenRows.length}</b><span class="ad-tile-label">Industries already taken</span></span></div>
-      </div>
-      <p class="ad-seat-hint">The strongest business we have not asked yet in each open industry, best first. Suggested ask comes from the stars (5 = Gold, 4 = Silver, 3 = Bronze) or your budget guess. Set stars and facts in the profile to sharpen it.</p>
-      ${
-          rows.length
-              ? `<div class="ad-card spd-tablewrap"><table class="ad-table spd-table"><thead><tr><th>Industry</th><th>Best candidate</th><th>Why</th><th class="spd-num">Suggested ask</th><th>Stage</th><th></th></tr></thead><tbody>
-      ${rows
-          .map((r) => {
-              const b = r.best;
-              return `<tr class="spd-row" data-spd-open="${h.attr(b.id)}">
-        <td><b>${h.esc(r.ind)}</b>${r.others ? `<small>+${r.others} other${r.others === 1 ? '' : 's'}</small>` : ''}</td>
-        <td><span class="spd-biz-in" style="--sp-brand:${h.attr(spColor(b))}">${spAvatar(h, b)}<span><b>${h.esc(b.business)}</b><small>${stars(b.score, 'spd-stars is-small')}${b.stars ? '' : ' <i class="spd-sugg">suggested</i>'}</small></span></span></td>
-        <td class="spd-why">${h.esc(whyScore(b))}</td>
-        <td class="spd-num"><b>${r.ask.cents ? money0(r.ask.cents) : '—'}</b><small>${h.esc(r.ask.label)} · ${h.esc(r.ask.basis || '')}</small></td>
-        <td><span class="spd-stage is-${h.attr(b.stage || 'idea')}">${h.esc(STAGE[b.stage || 'idea'])}</span></td>
-        <td class="spd-act">${b.phone ? `<a class="ad-btn ad-btn-small" href="tel:${h.attr(String(b.phone).replace(/\s+/g, ''))}">Call</a>` : ''}${b.email ? `<a class="ad-btn ad-btn-small" href="mailto:${h.attr(b.email)}">Email</a>` : ''}<button type="button" class="ad-btn ad-btn-small" data-spd-open="${h.attr(b.id)}">Open</button></td>
-      </tr>`;
-          })
-          .join('')}</tbody></table></div>`
-              : '<p class="ad-empty">Nothing to suggest yet - add businesses and give them an industry.</p>'
-      }
-      ${takenRows.length ? `<p class="spd-taken-line"><b>Taken:</b> ${takenRows.map((k) => h.esc(k) + ' (' + h.esc(takenBy[k]) + ')').join(' · ')}</p>` : ''}
-    </div>`;
-    };
-
     const industryTab = () => {
         const { groups, names } = byIndustry(list);
         return `<div class="spd-inds">${
@@ -379,8 +306,7 @@ export function sponsorDirHtml(ctx) {
       </div>
       ${rows.length ? tableHtml() : `<p class="ad-empty">${q || f.stage || f.industry ? 'No business matches that.' : 'Nothing here yet. Add a business, or press Find businesses.'}</p>`}`;
     let tabHtml = businessTab;
-    if (f.tab === 'pot') tabHtml = potentialTab;
-    else if (f.tab === 'ind') tabHtml = industryTab;
+    if (f.tab === 'ind') tabHtml = industryTab;
     const sponsorsNow = list.filter((b) => b.stage === 'sponsor');
     const tagList = list
         .filter((b) => b.hist.backed || b.stage === 'sponsor')
@@ -404,8 +330,7 @@ export function sponsorDirHtml(ctx) {
         <button type="button" class="ad-btn ad-btn-primary" data-spd-new>+ Add a business</button>
       </div>
       <div class="ad-tabs">
-        <button type="button" class="ad-tab${f.tab === 'biz' ? ' is-on' : ''}" data-spd-tab="biz">Businesses</button>
-        <button type="button" class="ad-tab${f.tab === 'pot' ? ' is-on' : ''}" data-spd-tab="pot">&#9733; Potential</button>
+        <button type="button" class="ad-tab${f.tab !== 'ind' ? ' is-on' : ''}" data-spd-tab="biz">Businesses</button>
         <button type="button" class="ad-tab${f.tab === 'ind' ? ' is-on' : ''}" data-spd-tab="ind">Industries</button>
       </div>
       ${tabHtml()}

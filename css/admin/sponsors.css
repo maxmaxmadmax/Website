@@ -867,34 +867,9 @@ a.ad-tab {
 .spd-biz-in b {
     white-space: nowrap;
 }
-.spd-why {
-    color: var(--ad-muted);
-    font-size: 12.5px;
-    max-width: 320px;
-}
 .spd-num {
     text-align: right;
     white-space: nowrap;
-}
-.spd-act {
-    text-align: right;
-    white-space: nowrap;
-}
-.spd-act .ad-btn {
-    margin-left: 4px;
-}
-.spd-taken-line {
-    font-size: 12px;
-    color: var(--ad-muted);
-    margin: 10px 2px 0;
-}
-.spd-ask {
-    font-size: 12px;
-    color: var(--ad-muted);
-    margin-left: 6px;
-}
-.spd-ask b {
-    color: var(--ad-ink);
 }
 /* sponsorship history */
 .spd-deals h3 small {

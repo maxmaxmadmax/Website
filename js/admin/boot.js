@@ -1,15 +1,15 @@
 /* SOUNDZGOOD ADMIN - boot.js
    The one module: brings in the helper modules and hands what the admin files use to the page.
    admin.html loads this first, then js/admin/core.js and the feature files. */
-import { firebaseConfig, functionsRegion, eventId as defaultEventId, isFirebaseConfigured } from '../site/firebase-config.js?v=983';
-import { sysDraftFrom, systemPanelHtml, wireSystemPanel, sysSummary } from './system-builder.js?v=983';
-import { stockUsage, pickItems, jobRange } from './stock.js?v=983';
-import { pipelineHtml, wirePipeline } from './sales-pipeline.js?v=983';
-import { messagesHtml, wireMessages, sendReminder } from './messages.js?v=983';
-import { sponsorDirHtml, wireSponsorDir } from './sponsor-directory.js?v=983';
-import { dashboardHtml, dashboardData, openRegularNights, noGigKey, jobsListHtml } from './dashboard.js?v=983';
-import { eventHubHtml, eventGroup, BUDGET_STARTER, eventCardHtml, eventFigures, timelineHtml, FAQ_STANDARD } from './event-hub.js?v=983';
-import { expandKit } from './kit.js?v=983';
+import { firebaseConfig, functionsRegion, eventId as defaultEventId, isFirebaseConfigured } from '../site/firebase-config.js?v=985';
+import { sysDraftFrom, systemPanelHtml, wireSystemPanel, sysSummary } from './system-builder.js?v=985';
+import { stockUsage, pickItems, jobRange } from './stock.js?v=985';
+import { pipelineHtml, wirePipeline } from './sales-pipeline.js?v=985';
+import { messagesHtml, wireMessages, sendReminder } from './messages.js?v=985';
+import { sponsorDirHtml, wireSponsorDir } from './sponsor-directory.js?v=985';
+import { dashboardHtml, dashboardData, openRegularNights, noGigKey, jobsListHtml } from './dashboard.js?v=985';
+import { eventHubHtml, eventGroup, BUDGET_STARTER, eventCardHtml, eventFigures, timelineHtml, FAQ_STANDARD } from './event-hub.js?v=985';
+import { expandKit } from './kit.js?v=985';
 
 Object.assign(window, {
     firebaseConfig,
