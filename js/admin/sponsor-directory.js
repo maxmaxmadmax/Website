@@ -10,8 +10,8 @@
     One sponsor per industry: once a business in an industry has said yes
     to the event picked, the others in that industry show "industry taken". */
 
-import { spAvatar, spColor } from './messages.js?v=989';
-import { SPONSOR_LEVELS } from '../site/sponsor-data.js?v=989';
+import { spAvatar, spColor } from './messages.js?v=990';
+import { SPONSOR_LEVELS } from '../site/sponsor-data.js?v=990';
 
 /* what to ask for, from the score */
 const ASK = { 5: 'gold', 4: 'silver', 3: 'bronze', 2: 'supporter', 1: 'supporter' };
@@ -186,6 +186,17 @@ function history(b, sponsors, evOf) {
     deals.forEach((d) => {
         d.rank = tierRank(d.what);
     });
+    /*  WITH US (Max, 11 Dec 2026): a deal from one of our own events, or one
+        logged against SoundzGood / Eatz & Beatz / DJ Croc. These stand out in
+        the list; every other deal is greyed, so who has backed US is plain. */
+    const sgDeals = deals.filter((d) => d.ours || /soundz\s*good|sounds\s*good|eatz|beatz|dj\s*croc/i.test(d.event || ''));
+    const sgBest =
+        sgDeals
+            .slice()
+            .sort(
+                (x, y) =>
+                    (y.amountCents || 0) - (x.amountCents || 0) || tierRank(y.what) - tierRank(x.what) || (y.year || 0) - (x.year || 0)
+            )[0] || null;
     const best =
         deals.slice().sort((x, y) => (y.amountCents || 0) - (x.amountCents || 0) || y.rank - x.rank || (y.year || 0) - (x.year || 0))[0] ||
         null;
@@ -199,6 +210,8 @@ function history(b, sponsors, evOf) {
         : '';
     return {
         deals,
+        sgDeals,
+        sgBest,
         last,
         top,
         best,
@@ -265,7 +278,13 @@ export function sponsorDirHtml(ctx) {
       <td class="spd-c-val">${stars(b.score)}${b.stars ? '' : '<small class="spd-sugg">suggested</small>'}</td>
       <td><span class="spd-stage is-${h.attr(t ? 'taken' : b.stage || 'idea')}">${t ? 'Industry taken' : h.esc(STAGE[b.stage || 'idea'] || 'Idea')}</span></td>
       <td class="spd-c-contact">${b.contactName ? `<b>${h.esc(b.contactName)}</b>` : ''}${b.phone ? `<small>${h.esc(b.phone)}</small>` : ''}${b.email ? `<small>${h.esc(b.email)}</small>` : ''}${!b.contactName && !b.phone && !b.email ? '<small class="is-dim">no contact yet</small>' : ''}</td>
-      <td class="spd-c-hist">${h2.best ? `<b>${h2.best.amountCents ? money0(h2.best.amountCents) : h.esc(tierWord(h2.best.rank) || h2.best.what || 'Sponsor')}</b><small>${h.esc(h2.best.event)}${h2.best.year ? ' ' + h2.best.year : ''}${h2.deals.length > 1 ? ' · ' + h2.deals.length + ' deals' : ''}</small>` : '<small class="is-dim">nothing known</small>'}</td>
+      <td class="spd-c-hist">${
+          h2.sgBest
+              ? `<span class="spd-sgtag">SoundzGood</span><b>${h.esc(h2.sgBest.what || (h2.sgBest.amountCents ? money0(h2.sgBest.amountCents) : 'Sponsor'))}${h2.sgBest.amountCents && h2.sgBest.what ? ' · ' + money0(h2.sgBest.amountCents) : ''}</b><small>${h.esc(h2.sgBest.event)}${h2.sgBest.year ? ' ' + h2.sgBest.year : ''}${h2.sgDeals.length > 1 ? ' · ' + h2.sgDeals.length + ' with us' : ''}</small>`
+              : h2.best
+                ? `<span class="spd-hist-other"><b>${h2.best.amountCents ? money0(h2.best.amountCents) : h.esc(tierWord(h2.best.rank) || h2.best.what || 'Sponsor')}</b><small>${h.esc(h2.best.event)}${h2.best.year ? ' ' + h2.best.year : ''}${h2.deals.length > 1 ? ' · ' + h2.deals.length + ' deals' : ''}</small></span>`
+                : '<small class="is-dim">nothing known</small>'
+      }</td>
       <td class="spd-c-ask"><b>${ask.cents ? money0(ask.cents) : '—'}</b><small>${h.esc(ask.label)}${ask.own ? '' : ' · suggested'}</small></td>
     </tr>`;
     };

@@ -1054,3 +1054,27 @@ a.ad-tab {
     color: var(--ad-faint);
     font-weight: normal;
 }
+
+/* Best known deal: given to SoundzGood = green tag + full colour; anyone else = grey */
+.spd-sgtag {
+    display: inline-block;
+    margin-bottom: 2px;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: var(--ad-green-bg);
+    color: var(--ad-green);
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+}
+.spd-c-hist .spd-sgtag + b {
+    display: block;
+    color: var(--ad-ink);
+}
+.spd-hist-other,
+.spd-hist-other b,
+.spd-hist-other small {
+    color: var(--ad-faint);
+    font-weight: 500;
+}
