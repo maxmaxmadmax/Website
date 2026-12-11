@@ -10,8 +10,8 @@
     One sponsor per industry: once a business in an industry has said yes
     to the event picked, the others in that industry show "industry taken". */
 
-import { spAvatar, spColor } from './messages.js?v=990';
-import { SPONSOR_LEVELS } from '../site/sponsor-data.js?v=990';
+import { spAvatar, spColor } from './messages.js?v=991';
+import { SPONSOR_LEVELS } from '../site/sponsor-data.js?v=991';
 
 /* what to ask for, from the score */
 const ASK = { 5: 'gold', 4: 'silver', 3: 'bronze', 2: 'supporter', 1: 'supporter' };
@@ -72,29 +72,63 @@ const STAGE = Object.fromEntries(STAGES);
 const SIZE = { '': '—', small: 'Small (1-5 staff)', medium: 'Medium (6-20)', large: 'Large (20+)', corp: 'Corporate / chain' };
 const LOCAL = { '': '—', bowen: 'Bowen', whitsundays: 'Whitsundays', nq: 'North Queensland', far: 'Further away' };
 const GIVES = { '': '—', cash: 'Cash', inkind: 'In-kind', prize: 'Prizes', mix: 'Cash + prizes' };
+/*  Industries, finer (Max, 11 Dec 2026): a builder, a plumber and a concreter
+    are different asks, so each gets its own. One sponsor per industry per event. */
 const INDUSTRIES = [
-    'Automotive',
+    // trades & building
+    'Builders & construction',
+    'Civil & earthmoving',
+    'Concrete',
+    'Electrical',
+    'Plumbing',
+    'Air con & refrigeration',
+    'Engineering & fabrication',
+    'Surveying',
+    'Building supplies & hardware',
+    'Equipment hire',
+    // industry
+    'Mining & resources',
+    'Mining services & maintenance',
+    'Ports & rail',
+    'Space & aerospace',
+    'Safety & fire',
+    'Fuel & petroleum',
+    // vehicles & boats
+    'Car dealers & servicing',
+    'Diesel & heavy vehicles',
+    '4WD, motorbikes & powersports',
+    'Trucks & transport',
+    'Marine & boating',
+    // land & sea
+    'Farming & produce',
+    'Fishing & tackle',
+    'Seafood & aquaculture',
+    // money & property
     'Real estate',
-    'Building & trades',
-    'Mining & industry',
-    'Finance & accounting',
+    'Finance & banking',
+    'Accounting & financial planning',
     'Legal',
     'Insurance',
+    // people
     'Health & medical',
+    'Vets & pets',
     'Beauty & hair',
     'Fitness & sport',
-    'Hospitality - pubs & clubs',
-    'Hospitality - cafes & restaurants',
-    'Accommodation & tourism',
-    'Retail - groceries',
-    'Retail - hardware & home',
-    'Retail - fashion & gifts',
-    'Printing & signage',
-    'Media & marketing',
-    'Agriculture & fishing',
-    'Marine & boating',
-    'Transport & logistics',
     'Education & childcare',
+    // food, drink & stays
+    'Pubs & clubs',
+    'Cafes & restaurants',
+    'Accommodation',
+    'Tourism',
+    // shops
+    'Groceries & supermarkets',
+    'Fashion & gifts',
+    'Outdoor & camping',
+    // media
+    'Printing & signage',
+    'Media, marketing & web',
+    'Photography & entertainment',
+    // community
     'Government & council',
     'Community & not-for-profit',
     'Other'
