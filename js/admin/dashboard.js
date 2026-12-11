@@ -10,9 +10,9 @@
    counts in the month it was last paid (lastPaidAt / paidAt / acceptedAt).
    ========================================================================== */
 
-import { isBooked, pickLineProgress } from './stock.js?v=971';
-import { lateFeeDue } from './sales-pipeline.js?v=971';
-import { SPONSOR_LEVELS, SPONSOR_GOAL_CENTS } from '../site/sponsor-data.js?v=971';
+import { isBooked, pickLineProgress } from './stock.js?v=972';
+import { lateFeeDue } from './sales-pipeline.js?v=972';
+import { SPONSOR_LEVELS, SPONSOR_GOAL_CENTS } from '../site/sponsor-data.js?v=972';
 
 const LEVEL = Object.fromEntries(SPONSOR_LEVELS.map((l) => [l.key, l]));
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -449,8 +449,8 @@ function withWeeks(list, row) {
     };
     const groups = list.map(groupOf);
     const sizes = {};
-    groups.forEach((g, i) => {
-        sizes[g] = (sizes[g] || 0) + (list[i].shift ? 0 : 1);
+    groups.forEach((g) => {
+        sizes[g] = (sizes[g] || 0) + 1;
     });
     return list
         .map((q, i) => {
@@ -535,7 +535,6 @@ export function jobsListHtml(ctx, upcoming, staff = false) {
         });
         return x;
     };
-    const span = (from, h) => (from == null ? '' : clock(from) + '&ndash;' + clock(from + h * 60) + ' &middot; ');
     // the quote, times and crew behind a row
     const jobInfo = (q) => {
         if (q.isGig) {
@@ -554,31 +553,23 @@ export function jobsListHtml(ctx, upcoming, staff = false) {
             pick: q.crewToken
         };
     };
-    // a Bump in / Bump out card
-    const shiftRow = (q, kind) => {
+    /*  A Bump in / Bump out STEP on the job's timeline: the label, its time,
+        hours and who's on - nothing repeated from the job card (Max, 11 Dec). */
+    const bumpStep = (q, kind) => {
         const { info, crew } = jobInfo(q);
-        const c = q.customer || {};
         const isIn = kind === 'in';
         const h = isIn ? info.bumpIn : info.bumpOut;
         let from = isIn ? info.start : info.end;
         if (isIn && from != null) from -= h * 60;
-        const ok = q.isGig ? !q.noDj && q.gigStatus === 'confirmed' : isBooked(q);
-        const job = q.isGig ? c.name : who(q);
-        // Crew and Pick list buttons live on the job's own card (Max, 11 Dec 2026)
         return `
-        <li class="db-job db-shift-card is-${kind} ${ok ? 'is-confirmed' : 'is-pending'}">
-          <div class="db-job-date"><b>${esc(shortDate(q.hire.startDate))}</b>${stateTag(ok)}</div>
-          <div class="db-job-main">
-            <p class="db-job-who"><span class="db-shift-k">${isIn ? 'Bump in' : 'Bump out'}</span> ${span(from, h)}<b>${hrs(h)}</b></p>
-            <p class="db-job-sub">${esc(job)}${c.eventVenue ? ' &middot; ' + esc(c.eventVenue) : ''}</p>
-            <p class="db-job-tags">${
-                crew.length
-                    ? `<span class="ad-pill ad-pill-grey db-crewtag">&#128119; ${esc(crew.join(', '))}</span>`
-                    : '<span class="ad-pill ad-pill-grey db-nocrew">No crew yet</span>'
-            }</p>
-          </div>
-          <div class="db-job-wx"></div>
-        </li>`;
+          <li class="db-run-step is-${kind}">
+            <span class="db-run-time">${from == null ? '' : clock(from)}</span><span class="db-run-dot"></span>
+            <div class="db-run-bump">
+              <span class="db-shift-k">${isIn ? 'Bump in' : 'Bump out'}</span>
+              ${from == null ? '' : clock(from) + '&ndash;' + clock(from + h * 60) + ' &middot; '}<b>${hrs(h)}</b>
+              ${crew.length ? '<span class="db-run-who">&#128119; ' + esc(crew.join(', ')) + '</span>' : ''}
+            </div>
+          </li>`;
     };
     const gigPills = (q) => {
         if (q.noDj) return '<span class="ad-pill ad-pill-red">No DJ booked</span>';
@@ -593,7 +584,7 @@ export function jobsListHtml(ctx, upcoming, staff = false) {
         const { info, crew, pick } = jobInfo(q);
         let crewTag = '';
         if (crew.length) crewTag = `<span class="ad-pill ad-pill-grey db-crewtag">&#128119; ${esc(crew.join(', '))}</span>`;
-        else if (!q.noDj) crewTag = '<span class="ad-pill ad-pill-grey db-nocrew">No crew yet</span>';
+        else if (!q.noDj) crewTag = '<span class="ad-pill ad-pill-red">Needs crew</span>';
         return `
         <li class="db-job is-gig ${ok ? 'is-confirmed' : 'is-pending'}">
           <div class="db-job-date"><b>${esc(shortDate(q.hire.startDate))}</b>${stateTag(ok)}</div>
@@ -621,7 +612,7 @@ export function jobsListHtml(ctx, upcoming, staff = false) {
         let crewTag = '';
         if ((q.crewAssigned || []).length) {
             crewTag = `<span class="ad-pill ad-pill-grey db-crewtag">&#128119; ${esc(q.crewAssigned.map((x) => x.name.split(' ')[0]).join(', '))}</span>`;
-        } else if (booked) crewTag = '<span class="ad-pill ad-pill-grey db-nocrew">No crew yet</span>';
+        } else if (booked) crewTag = '<span class="ad-pill ad-pill-red">Needs crew</span>';
         const times = info.start != null && info.end != null ? clock(info.start) + '&ndash;' + clock(info.end) : '';
         return `
         <li class="db-job ${booked ? 'is-confirmed' : 'is-pending'}">
@@ -643,18 +634,27 @@ export function jobsListHtml(ctx, upcoming, staff = false) {
             ${pickBtn(q.crewToken)}`)}
         </li>`;
     };
-    // each job, then its Bump in before it and Bump out after it (if the quote has the hours)
-    const cards = [];
-    upcoming.forEach((q) => {
+    /*  RUN SHEET: a job with bump hours shows as one block - a timeline down
+        the left with the start time of each part: Bump in, the job, Bump out. */
+    const row = (q) => {
         const info = q.isEvent ? null : jobInfo(q).info;
-        if (info && info.bumpIn) cards.push({ ...q, shift: 'in' });
-        cards.push(q);
-        if (info && info.bumpOut) cards.push({ ...q, shift: 'out' });
-    });
-    const row = (q) => (q.shift ? shiftRow(q, q.shift) : mainRow(q));
+        if (!info || (!info.bumpIn && !info.bumpOut)) return mainRow(q);
+        const ok = q.isGig ? !q.noDj && q.gigStatus === 'confirmed' : isBooked(q);
+        return `
+        <li class="db-run">
+          <ol class="db-run-list">
+            ${info.bumpIn ? bumpStep(q, 'in') : ''}
+            <li class="db-run-step is-main ${ok ? 'is-ok' : ''}">
+              <span class="db-run-time">${info.start == null ? '' : clock(info.start)}</span><span class="db-run-dot"></span>
+              <ul class="db-run-card">${mainRow(q)}</ul>
+            </li>
+            ${info.bumpOut ? bumpStep(q, 'out') : ''}
+          </ol>
+        </li>`;
+    };
 
     return upcoming.length
-        ? '<ul class="db-jobs">' + withWeeks(cards, row) + '</ul>'
+        ? '<ul class="db-jobs">' + withWeeks(upcoming, row) + '</ul>'
         : '<p class="db-empty">No jobs in the next 30 days.</p>';
 }
 

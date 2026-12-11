@@ -174,55 +174,102 @@
     font-size: 12px;
     color: var(--ad-muted);
 }
-/* SHIFT CARDS: a job's Bump in / Bump out as their own cards, either side
-   of it - tucked in a little so they read as part of that job */
-.db-jobs .db-shift-card {
-    margin-left: 22px;
-    padding-top: 5px;
-    padding-bottom: 5px;
+/* RUN SHEET: Bump in - job - Bump out joined by a line down the left,
+   each with its start time. Bump steps are thin white rows with a dot. */
+.db-run {
+    list-style: none;
+    margin-top: 8px;
 }
-/* thin: everything on one line, no Confirmed word under the date */
-.db-shift-card .db-state {
-    display: none;
+.db-run-list {
+    position: relative;
+    list-style: none;
+    margin: 0;
+    padding: 0;
 }
-.db-shift-card .db-job-main {
+.db-run-list::before {
+    content: '';
+    position: absolute;
+    left: 66px;
+    top: 16px;
+    bottom: 16px;
+    width: 2px;
+    background: var(--ad-line);
+}
+.db-run-step {
+    display: grid;
+    grid-template-columns: 56px 22px minmax(0, 1fr);
+    align-items: center;
+    position: relative;
+}
+.db-run-step + .db-run-step {
+    margin-top: 6px;
+}
+.db-run-time {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ad-muted);
+    text-align: right;
+    white-space: nowrap;
+}
+.db-run-dot {
+    justify-self: center;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--ad-faint);
+    box-shadow: 0 0 0 3px var(--ad-white);
+    z-index: 1;
+}
+.db-run-step.is-in .db-run-dot {
+    background: var(--ad-orange);
+}
+.db-run-step.is-out .db-run-dot {
+    background: var(--ad-ink);
+}
+.db-run-step.is-main.is-ok .db-run-dot {
+    background: var(--ad-green);
+}
+.db-run-bump {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 4px 10px;
-}
-.db-shift-card .db-job-main p {
-    margin: 0;
-}
-.db-shift-card .db-job-who {
+    gap: 4px 8px;
+    padding: 6px 12px;
+    border: 1px solid var(--ad-line);
+    border-radius: 10px;
+    background: var(--ad-white);
     font-size: 13px;
 }
-/* their own colour, not the green / grey of the job (beats .is-confirmed) */
-.db-jobs .db-job.db-shift-card.is-in {
-    background: linear-gradient(90deg, var(--ad-orange-soft) 0%, var(--ad-orange-soft) 45%, var(--ad-white) 100%);
-    box-shadow: inset 4px 0 0 var(--ad-orange);
+.db-run-who {
+    color: var(--ad-muted);
+    font-size: 12px;
 }
-.db-jobs .db-job.db-shift-card.is-out {
-    background: linear-gradient(90deg, var(--ad-desk) 0%, var(--ad-desk) 45%, var(--ad-white) 100%);
-    box-shadow: inset 4px 0 0 var(--ad-ink);
+.db-run-card {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    min-width: 0;
 }
-.db-job-who .db-shift-k {
-    color: var(--ad-white);
+.db-jobs .db-run-card .db-job {
+    margin-top: 0;
 }
 .db-shift-k {
-    display: inline-block;
-    margin-right: 6px;
-    padding: 1px 8px;
-    border-radius: 6px;
-    background: var(--ad-orange);
-    color: var(--ad-white);
     font-size: 11px;
     font-weight: 800;
     letter-spacing: 0.06em;
     text-transform: uppercase;
+    color: var(--ad-orange);
 }
-.db-shift-card.is-out .db-shift-k {
-    background: var(--ad-ink);
+.db-run-step.is-out .db-shift-k {
+    color: var(--ad-ink);
+}
+@media (max-width: 640px) {
+    .db-run-step {
+        grid-template-columns: 44px 18px minmax(0, 1fr);
+    }
+    .db-run-list::before {
+        left: 52px;
+    }
 }
 .db-job-tags {
     margin: 5px 0 0;
@@ -727,11 +774,6 @@
 .db-crewtag {
     background: var(--ad-green-bg);
     color: var(--ad-green);
-    font-weight: 700;
-}
-.db-nocrew {
-    background: var(--ad-orange-soft);
-    color: var(--ad-amber);
     font-weight: 700;
 }
 .db-modal {
