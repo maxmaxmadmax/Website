@@ -178,8 +178,24 @@
    of it - tucked in a little so they read as part of that job */
 .db-jobs .db-shift-card {
     margin-left: 22px;
-    padding-top: 8px;
-    padding-bottom: 8px;
+    padding-top: 5px;
+    padding-bottom: 5px;
+}
+/* thin: everything on one line, no Confirmed word under the date */
+.db-shift-card .db-state {
+    display: none;
+}
+.db-shift-card .db-job-main {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 10px;
+}
+.db-shift-card .db-job-main p {
+    margin: 0;
+}
+.db-shift-card .db-job-who {
+    font-size: 13px;
 }
 /* their own colour, not the green / grey of the job (beats .is-confirmed) */
 .db-jobs .db-job.db-shift-card.is-in {
