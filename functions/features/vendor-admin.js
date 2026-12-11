@@ -78,6 +78,54 @@ exports.seedEvent = onCall(async (request) => {
     return { ok: true, eventId, addedSites, addedCats, eventCreated: !existing.exists };
 });
 
+/*  COPY A MAP (Max, 11 Dec 2026): use another event's ground as the
+    template - its sites (all free again; blocked ones stay blocked), the
+    landmarks, the map size and the vendor categories. Refused once anyone
+    holds or has a site on the target event, so nobody gets moved.        */
+exports.adminCopyLayout = onCall(async (request) => {
+    requireAdmin(request);
+    const { fromEventId, toEventId } = request.data || {};
+    if (!fromEventId || !toEventId || fromEventId === toEventId) throw new HttpsError('invalid-argument', 'Pick a different event to copy from.');
+    const fromRef = db.collection('events').doc(fromEventId);
+    const toRef = db.collection('events').doc(toEventId);
+    const [fromEv, toEv, fromSites, toSites, fromCats, toCats] = await Promise.all([
+        fromRef.get(),
+        toRef.get(),
+        fromRef.collection('sites').get(),
+        toRef.collection('sites').get(),
+        fromRef.collection('categories').get(),
+        toRef.collection('categories').get()
+    ]);
+    if (!fromEv.exists || !toEv.exists) throw new HttpsError('not-found', 'Event not found.');
+    if (!fromSites.size) throw new HttpsError('failed-precondition', 'That event has no sites to copy.');
+    if (toSites.docs.some((d) => d.data().bookingId || ['held', 'booked'].includes(d.data().status)))
+        throw new HttpsError('failed-precondition', 'Vendors already have sites on this event - free them first.');
+
+    const batch = db.batch();
+    toSites.docs.forEach((d) => batch.delete(d.ref));
+    fromSites.docs.forEach((d) => {
+        const s = { ...d.data() };
+        ['bookingId', 'heldBy', 'holdExpiresAt', 'vendorName', 'bookedAt'].forEach((k) => delete s[k]);
+        s.status = s.status === 'blocked' ? 'blocked' : 'available';
+        batch.set(toRef.collection('sites').doc(d.id), s);
+    });
+    const ev = fromEv.data();
+    const keep = {};
+    ['map', 'landmarks', 'marketTierSize'].forEach((k) => {
+        if (ev[k] !== undefined) keep[k] = ev[k];
+    });
+    batch.set(toRef, { ...keep, layoutFrom: fromEventId }, { merge: true });
+    let cats = 0;
+    if (!toCats.size)
+        fromCats.docs.forEach((d) => {
+            batch.set(toRef.collection('categories').doc(d.id), { ...d.data(), count: 0 });
+            cats++;
+        });
+    await batch.commit();
+    logger.info('layout copied', { fromEventId, toEventId, sites: fromSites.size, cats });
+    return { ok: true, sites: fromSites.size, cats };
+});
+
 /* Grants or removes admin. The very first admin has to be set by hand with
    the Admin SDK or by listing an email in ADMIN_BOOTSTRAP_EMAILS. */
 exports.setAdminRole = onCall(async (request) => {

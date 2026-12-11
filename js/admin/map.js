@@ -57,7 +57,19 @@ VIEWS.map = {
           <h1>Map &amp; Sites</h1>
           <p>Click a site to see who is on it and move them.</p>
         </div>
-        <div class="ad-page-actions"><button type="button" class="ad-btn" id="ad-map-print">Print vendor report</button></div>
+        <div class="ad-page-actions">
+          <select id="ad-map-from" class="ad-select" aria-label="Copy the map from another event">
+            <option value="">Copy map from…</option>
+            ${state.events
+                .filter((e) => e.id !== state.activeEventId)
+                .map(
+                    (e) =>
+                        `<option value="${attr(e.id)}">${esc(e.name || e.id)}${e.dateISO ? ' (' + esc(e.dateISO.slice(0, 4)) + ')' : ''}</option>`
+                )
+                .join('')}
+          </select>
+          <button type="button" class="ad-btn" id="ad-map-print">Print vendor report</button>
+        </div>
       </div>
 
       <div class="ad-legend">
@@ -129,6 +141,38 @@ VIEWS.map = {
                 render();
             });
         });
+
+        // COPY MAP FROM: another event's sites + landmarks become this event's (server, adminCopyLayout)
+        const from = document.getElementById('ad-map-from');
+        if (from)
+            from.addEventListener('change', async () => {
+                const src = state.events.find((e) => e.id === from.value);
+                if (!src) return;
+                const here = state.events.find((e) => e.id === state.activeEventId) || {};
+                if (
+                    !window.confirm(
+                        'Use the map from ' +
+                            (src.name || src.id) +
+                            ' for ' +
+                            (here.name || 'this event') +
+                            '? Its sites replace the ones here (all free).'
+                    )
+                ) {
+                    from.value = '';
+                    return;
+                }
+                from.disabled = true;
+                try {
+                    const r = await call('adminCopyLayout', { fromEventId: src.id, toEventId: state.activeEventId });
+                    await loadEvents();
+                    render();
+                    window.alert('Done - ' + r.sites + ' sites copied' + (r.cats ? ', ' + r.cats + ' categories' : '') + '.');
+                } catch (e) {
+                    window.alert(friendly(e));
+                    from.disabled = false;
+                    from.value = '';
+                }
+            });
 
         const printBtn = document.getElementById('ad-map-print');
         if (printBtn) printBtn.addEventListener('click', printVendorReport);
