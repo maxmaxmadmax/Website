@@ -10,8 +10,8 @@
     One sponsor per industry: once a business in an industry has said yes
     to the event picked, the others in that industry show "industry taken". */
 
-import { spAvatar, spColor } from './messages.js?v=991';
-import { SPONSOR_LEVELS } from '../site/sponsor-data.js?v=991';
+import { spAvatar, spColor } from './messages.js?v=992';
+import { SPONSOR_LEVELS } from '../site/sponsor-data.js?v=992';
 
 /* what to ask for, from the score */
 const ASK = { 5: 'gold', 4: 'silver', 3: 'bronze', 2: 'supporter', 1: 'supporter' };
@@ -399,8 +399,25 @@ function panelHtml(ctx, list, evOf, taken) {
     const { state, h } = ctx;
     const b = list.find((x) => x.id === state.spDirOpen);
     if (!b) return '';
+    /*  CLICKABLE (Max, 11 Dec 2026): a filled-in website / socials / email / phone /
+        address gets a link beside its label (web links only if they start http). */
+    const goTo = (field, v) => {
+        const x = String(v || '').trim();
+        if (!x) return '';
+        if (['website', 'facebook', 'instagram'].includes(field)) return /^https?:\/\//i.test(x) ? x : '';
+        if (field === 'email') return 'mailto:' + x;
+        if (field === 'phone') return 'tel:' + x.replace(/[^\d+]/g, '');
+        if (field === 'address') return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(x);
+        return '';
+    };
+    const goLink = (field, v) => {
+        const u = goTo(field, v);
+        if (!u) return '';
+        const word = { email: 'Email', phone: 'Call', address: 'Map' }[field] || 'Open';
+        return `<a class="spd-go" href="${h.attr(u)}"${/^http/.test(u) ? ' target="_blank" rel="noopener"' : ''}>${word} &#8599;</a>`;
+    };
     const f = (field, label, value, type, extra) =>
-        `<label class="sp-f"><span>${label}</span><input class="ad-input" type="${type || 'text'}" value="${h.attr(value || '')}" data-spd-field="${field}"${extra || ''}></label>`;
+        `<label class="sp-f"><span>${label}${goLink(field, value)}</span><input class="ad-input" type="${type || 'text'}" value="${h.attr(value || '')}" data-spd-field="${field}"${extra || ''}></label>`;
     const sel = (field, label, map, cur) =>
         `<label class="sp-f"><span>${label}</span><select class="ad-select" data-spd-field="${field}">${Object.keys(map)
             .map((k) => `<option value="${h.attr(k)}"${(cur || '') === k ? ' selected' : ''}>${h.esc(map[k])}</option>`)

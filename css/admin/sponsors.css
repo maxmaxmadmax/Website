@@ -1078,3 +1078,17 @@ a.ad-tab {
     color: var(--ad-faint);
     font-weight: 500;
 }
+
+/* an Open / Email / Call / Map link beside a filled-in field label */
+.spd-go {
+    float: right;
+    text-transform: none;
+    letter-spacing: 0;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ad-orange);
+    text-decoration: none;
+}
+.spd-go:hover {
+    text-decoration: underline;
+}
