@@ -1264,6 +1264,45 @@
 .sp-table {
     min-width: 900px;
 }
+/*  ONE SCREEN on a computer (Max, 11 Dec 2026) - same idea as Leads and the
+    Dashboard: the title, search, number cards, tabs and column headings stay
+    put; only the list scrolls. Only while the list is on screen (the quote
+    builder scrolls as before). Phones and short screens scroll normally. */
+@media (min-width: 900px) and (min-height: 600px) {
+    body:has(#ad-desk > .sp) .ad-shell {
+        height: 100vh;
+        height: 100svh;
+        min-height: 0;
+        overflow: hidden;
+    }
+    body:has(#ad-desk > .sp) .ad-main {
+        min-height: 0;
+        overflow: hidden;
+    }
+    #ad-desk:has(> .sp) {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        overflow: hidden;
+    }
+    #ad-desk > .sp {
+        flex: 1 1 auto;
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+    }
+    #ad-desk > .sp .sp-table-wrap {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow: auto;
+    }
+    #ad-desk > .sp .sp-table thead th {
+        position: sticky;
+        top: 0;
+        z-index: 3;
+        background: var(--ad-soft);
+    }
+}
 .sp-sort {
     border: 0;
     background: none;
