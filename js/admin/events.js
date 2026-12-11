@@ -685,7 +685,7 @@ function eventForm() {
 
           <label for="ad-ev-datelabel">Date as written on the site</label>
           <input id="ad-ev-datelabel" maxlength="120"
-                 placeholder="Saturday 31 October 2026"
+                 placeholder="Fills in from the date"
                  value="${attr(ev.dateLabel || '')}">
 
           <label for="ad-ev-venue">Venue</label>
@@ -809,6 +809,27 @@ function wireEventForm() {
                 msg.textContent = 'Upload failed - ' + (e.message || 'try again');
             }
         });
+
+    /*  DATE AS WRITTEN fills itself from the Date (Max, 11 Dec 2026):
+        "Saturday 20 February 2027". It follows the date while it still
+        matches the old date's words (or is empty); typed-over words stay. */
+    const dateEl = document.getElementById('ad-ev-dateiso');
+    const labelEl = document.getElementById('ad-ev-datelabel');
+    const dateWords = (iso) =>
+        /^\d{4}-\d{2}-\d{2}$/.test(iso || '')
+            ? new Date(iso + 'T00:00:00')
+                  .toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+                  .replace(/,/g, '')
+            : '';
+    if (dateEl && labelEl) {
+        let auto = dateWords(dateEl.value);
+        if (!labelEl.value.trim()) labelEl.value = auto;
+        dateEl.addEventListener('change', () => {
+            const words = dateWords(dateEl.value);
+            if (!labelEl.value.trim() || labelEl.value.trim() === auto) labelEl.value = words;
+            auto = words;
+        });
+    }
 
     form.addEventListener('submit', async (e) => {
         e.preventDefault();
