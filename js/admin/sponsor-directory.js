@@ -10,8 +10,8 @@
     One sponsor per industry: once a business in an industry has said yes
     to the event picked, the others in that industry show "industry taken". */
 
-import { spAvatar, spColor } from './messages.js?v=987';
-import { SPONSOR_LEVELS } from '../site/sponsor-data.js?v=987';
+import { spAvatar, spColor } from './messages.js?v=988';
+import { SPONSOR_LEVELS } from '../site/sponsor-data.js?v=988';
 
 /* what to ask for, from the score */
 const ASK = { 5: 'gold', 4: 'silver', 3: 'bronze', 2: 'supporter', 1: 'supporter' };
@@ -761,7 +761,7 @@ export function wireSponsorDir(ctx) {
             state.spDir.q = t.value;
             const pos = t.selectionStart;
             render();
-            const again = root.querySelector('[data-spd-f="q"]');
+            const again = document.querySelector('.spd [data-spd-f="q"]'); // the redraw made a new box - find it on the page, not in the old copy
             if (again) {
                 again.focus();
                 again.setSelectionRange(pos, pos);
