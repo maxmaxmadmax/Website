@@ -75,9 +75,13 @@ VIEWS.events = {
                         timelineHtml(state.events, state.activeEventId, { esc, attr }) +
                         groups
                             .map(([g, label]) => {
-                                const list = state.events.filter((ev) => eventGroup(ev) === g);
+                                /*  in date order (Max, 11 Dec 2026): soonest first,
+                                    no date yet at the end; past events newest first */
+                                const list = state.events
+                                    .filter((ev) => eventGroup(ev) === g)
+                                    .sort((a, b) => (a.dateISO || '9999').localeCompare(b.dateISO || '9999'));
                                 if (!list.length) return '';
-                                return `<h2 class="ev-group${g === 'past' ? ' is-past' : ''}">${label}</h2><div class="ad-ev-list${g === 'past' ? ' is-past' : ''}">${(g === 'past' ? list.slice().reverse() : list).map(card).join('')}</div>`;
+                                return `<h2 class="ev-group${g === 'past' ? ' is-past' : ''}">${label}</h2><div class="ad-ev-list${g === 'past' ? ' is-past' : ''}">${(g === 'past' ? list.reverse() : list).map(card).join('')}</div>`;
                             })
                             .join('')
                     );
