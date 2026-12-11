@@ -10,14 +10,25 @@
     One sponsor per industry: once a business in an industry has said yes
     to the event picked, the others in that industry show "industry taken". */
 
-import { spAvatar, spColor } from './messages.js?v=982';
-import { SPONSOR_LEVELS } from '../site/sponsor-data.js?v=982';
+import { spAvatar, spColor } from './messages.js?v=983';
+import { SPONSOR_LEVELS } from '../site/sponsor-data.js?v=983';
 
 /* what to ask for, from the score */
 const ASK = { 5: 'gold', 4: 'silver', 3: 'bronze', 2: 'supporter', 1: 'supporter' };
 const LEVEL_OF = Object.fromEntries(SPONSOR_LEVELS.map((l) => [l.key, l]));
 function suggestedAsk(b) {
     const hist = b.hist || {};
+    if (b.askCents) {
+        // Max typed his own number: name the package it fits
+        const fit = SPONSOR_LEVELS.filter((l) => l.priceCents && l.priceCents <= b.askCents).sort((x, y) => y.priceCents - x.priceCents)[0];
+        return {
+            level: fit ? fit.key : 'supporter',
+            label: fit ? fit.name.split(' - ')[0] : 'Supporter',
+            cents: b.askCents,
+            basis: 'your number',
+            own: true
+        };
+    }
     if (hist.top) {
         // they have given before: ask for their best, rounded up a touch, and name the package it fits
         const cents = Math.round((hist.top * 1.1) / 5000) * 5000;
@@ -184,7 +195,7 @@ function history(b, sponsors, evOf) {
     const yes = mine.filter((p) => p.status === 'yes');
     const cents = yes.reduce((t, p) => t + (p.amountCents || 0), 0);
     const asked = mine.filter((p) => p.askedAt).sort((x, y) => secs(y.askedAt) - secs(x.askedAt))[0];
-    const past = (b.past || []).slice().sort((x, y) => (y.year || 0) - (x.year || 0));
+    const past = (b.past || []).map((d, i) => ({ ...d, at: i })).sort((x, y) => (y.year || 0) - (x.year || 0));
     const ours = yes.map((p) => ({
         event: (evOf[p.eventId] || {}).name || p.eventId,
         year: +String((evOf[p.eventId] || {}).dateISO || '').slice(0, 4) || 0,
@@ -267,32 +278,28 @@ export function sponsorDirHtml(ctx) {
         );
     const industries = [...new Set(INDUSTRIES.concat(list.map((b) => b.industry).filter(Boolean)))];
 
-    // only web links become clickable (an imported javascript: link would run)
-    const web = (u) => (/^https?:\/\//i.test(String(u || '')) ? u : '');
     const row = (b) => {
         const t = taken(b);
         const h2 = b.hist || {};
         const ask = suggestedAsk(b);
         return `<tr class="spd-row${state.spDirOpen === b.id ? ' is-open' : ''}${t ? ' is-taken' : ''}" data-spd-open="${h.attr(b.id)}" style="--sp-brand:${h.attr(spColor(b))}">
-      <td class="spd-c-biz"><span class="spd-biz-in">${spAvatar(h, b)}<span><b>${h.esc(b.business)}</b>${b.address ? `<small>${h.esc(b.address)}</small>` : ''}</span></span></td>
+      <td class="spd-c-biz"><span class="spd-biz-in">${spAvatar(h, b)}<span><b>${h.esc(b.business)}</b>${b.blurb || b.address ? `<small>${h.esc(b.blurb || b.address)}</small>` : ''}</span></span></td>
       <td class="spd-c-val">${stars(b.score)}${b.stars ? '' : '<small class="spd-sugg">suggested</small>'}</td>
       <td><span class="spd-stage is-${h.attr(t ? 'taken' : b.stage || 'idea')}">${t ? 'Industry taken' : h.esc(STAGE[b.stage || 'idea'] || 'Idea')}</span></td>
       <td class="spd-c-contact">${b.contactName ? `<b>${h.esc(b.contactName)}</b>` : ''}${b.phone ? `<small>${h.esc(b.phone)}</small>` : ''}${b.email ? `<small>${h.esc(b.email)}</small>` : ''}${!b.contactName && !b.phone && !b.email ? '<small class="is-dim">no contact yet</small>' : ''}</td>
       <td class="spd-c-hist">${h2.best ? `<b>${h2.best.amountCents ? money0(h2.best.amountCents) : h.esc(tierWord(h2.best.rank) || h2.best.what || 'Sponsor')}</b><small>${h.esc(h2.best.event)}${h2.best.year ? ' ' + h2.best.year : ''}${h2.deals.length > 1 ? ' · ' + h2.deals.length + ' deals' : ''}</small>` : '<small class="is-dim">nothing known</small>'}</td>
-      <td class="spd-c-ask"><b>${ask.cents ? money0(ask.cents) : '—'}</b><small>${h.esc(ask.label)}</small></td>
-      <td class="spd-c-gives">${b.gives ? h.esc(GIVES[b.gives] || b.gives) : '<small class="is-dim">—</small>'}${b.givesWhat ? `<small>${h.esc(b.givesWhat)}</small>` : ''}</td>
-      <td class="spd-c-soc">${web(b.facebook) ? `<a href="${h.attr(b.facebook)}" target="_blank" rel="noopener" title="Facebook">f</a>` : ''}${web(b.instagram) ? `<a href="${h.attr(b.instagram)}" target="_blank" rel="noopener" title="Instagram">&#9711;</a>` : ''}${web(b.website) ? `<a href="${h.attr(b.website)}" target="_blank" rel="noopener" title="Website">&#127760;</a>` : ''}${b.shared ? '<em title="They shared our event">&#128227;</em>' : ''}</td>
+      <td class="spd-c-ask"><b>${ask.cents ? money0(ask.cents) : '—'}</b><small>${h.esc(ask.label)}${ask.own ? '' : ' · suggested'}</small></td>
     </tr>`;
     };
     const tableHtml = () => {
         const { groups, names } = byIndustry(rows);
         return `<div class="ad-card spd-tablewrap"><table class="ad-table spd-table spd-list">
-      <thead><tr><th>Business</th><th>Value</th><th>Stage</th><th>Contact</th><th>Best known deal</th><th>Suggested ask</th><th>Usually gives</th><th>Links</th></tr></thead>
+      <thead><tr><th>Business</th><th>Value</th><th>Stage</th><th>Contact</th><th>Best known deal</th><th>Ask</th></tr></thead>
       <tbody>${names
           .map((n) => {
               const t = takenBy[key(n)];
               return (
-                  `<tr class="spd-group"><td colspan="8"><b>${h.esc(n)}</b><span>${groups[n].length}</span>${t ? `<em>&#10003; taken by ${h.esc(t)}</em>` : '<em class="is-open">open</em>'}</td></tr>` +
+                  `<tr class="spd-group"><td colspan="6"><b>${h.esc(n)}</b><span>${groups[n].length}</span>${t ? `<em>&#10003; taken by ${h.esc(t)}</em>` : '<em class="is-open">open</em>'}</td></tr>` +
                   groups[n].map(row).join('')
               );
           })
@@ -397,7 +404,7 @@ export function sponsorDirHtml(ctx) {
         <button type="button" class="ad-btn ad-btn-primary" data-spd-new>+ Add a business</button>
       </div>
       <div class="ad-tabs">
-        <button type="button" class="ad-tab${f.tab !== 'ind' ? ' is-on' : ''}" data-spd-tab="biz">Businesses</button>
+        <button type="button" class="ad-tab${f.tab === 'biz' ? ' is-on' : ''}" data-spd-tab="biz">Businesses</button>
         <button type="button" class="ad-tab${f.tab === 'pot' ? ' is-on' : ''}" data-spd-tab="pot">&#9733; Potential</button>
         <button type="button" class="ad-tab${f.tab === 'ind' ? ' is-on' : ''}" data-spd-tab="ind">Industries</button>
       </div>
@@ -442,12 +449,15 @@ function panelHtml(ctx, list, evOf, taken) {
       <div class="spd-panel-name">
         <h2>${h.esc(b.business)}</h2>
         <div class="spd-rate"><span class="spd-starpick" data-spd-stars>${[1, 2, 3, 4, 5].map((n) => `<button type="button" data-n="${n}" class="${n <= b.score ? 'is-on' : ''}" aria-label="${n} stars">★</button>`).join('')}</span><small>${b.stars ? `your rating · suggested ${sugg}/5 <button type="button" class="ad-linkish" data-spd-unstar>use suggested</button>` : 'suggested from the facts - click to set your own'}</small></div>
-        <p><span class="spd-stage is-${h.attr(b.stage || 'idea')}">${h.esc(STAGE[b.stage || 'idea'])}</span> <span class="spd-ask">Ask: <b>${ask.cents ? money0(ask.cents) : '—'}</b> ${h.esc(ask.label)}</span>${t ? ` <span class="spd-stage is-taken">Industry taken by ${h.esc(t)}</span>` : ''}</p>
+        ${t ? `<p><span class="spd-stage is-taken">Industry taken by ${h.esc(t)}</span></p>` : ''}
       </div>
     </div>
     <div class="spd-panel-body">
+      <section class="spd-box"><h3>The ask</h3>
+        <label class="sp-f"><span>Ask for (${ask.own ? 'your number' : 'suggested ' + (ask.cents ? money0(ask.cents) : '—') + ' ' + h.esc(ask.label) + ' - ' + h.esc(ask.basis || '')})</span><input class="ad-input" data-spd-money="askCents" inputmode="decimal" placeholder="${ask.cents ? Math.round(ask.cents / 100) : '$'}" value="${b.askCents ? Math.round(b.askCents / 100) : ''}"></label>
+        ${ask.own ? '<button type="button" class="ad-linkish" data-spd-unask>use the suggested ask</button>' : ''}
+      </section>
       <section class="spd-box"><h3>Stage</h3><div class="spd-stageline">${STAGES.map(([k, l]) => `<button type="button" class="${(b.stage || 'idea') === k ? 'is-on' : ''}" data-spd-stage="${k}">${l}</button>`).join('')}</div></section>
-      <div class="spd-2">
         <section class="spd-box"><h3>The business</h3>
           ${f('business', 'Name', b.business)}
           <label class="sp-f"><span>Industry (one sponsor each)</span><input class="ad-input" list="spd-ind-list" value="${h.attr(b.industry || '')}" data-spd-field="industry"></label>
@@ -466,8 +476,6 @@ function panelHtml(ctx, list, evOf, taken) {
           ${f('address', 'Address', b.address)}
           <label class="sp-f"><span>Brand colour</span><span class="sp-color"><input type="color" value="${h.attr(spColor(b))}" data-spd-field="color"><code>${h.esc(spColor(b))}</code></span></label>
         </section>
-      </div>
-      <div class="spd-2">
         <section class="spd-box"><h3>Socials</h3>
           ${f('facebook', 'Facebook', b.facebook, 'url', ' placeholder="https://www.facebook.com/..."')}
           ${f('instagram', 'Instagram', b.instagram, 'url', ' placeholder="https://www.instagram.com/..."')}
@@ -479,11 +487,16 @@ function panelHtml(ctx, list, evOf, taken) {
           ${f('givesWhat', 'Details', b.givesWhat, 'text', ' placeholder="e.g. $500 cash, a $100 voucher, the PA"')}
           <label class="sp-f"><span>Last asked</span><input class="ad-input" type="date" data-spd-field="lastAskedAt" value="${h.attr(b.hist.lastAsked || b.lastAskedAt || '')}"></label>
         </section>
-      </div>
       <section class="spd-box spd-deals"><h3>Sponsorship history <small>what they have given, to anyone</small></h3>
         ${
             b.hist.deals.length
-                ? `<table class="ad-table spd-deal-table"><thead><tr><th>Event</th><th>Year</th><th class="spd-num">Gave</th><th>What / how you know</th><th></th></tr></thead><tbody>${b.hist.deals.map((d) => `<tr><td>${h.esc(d.event)}${d.ours ? ' <i class="spd-ours">ours</i>' : ''}</td><td>${d.year || ''}</td><td class="spd-num">${gave(d)}</td><td>${h.esc([d.what, d.source].filter(Boolean).join(' · '))}</td><td>${d.ours ? '' : `<button type="button" class="ad-linkish" data-spd-dealdel="${h.attr(d.key || '')}" title="Remove">&times;</button>`}</td></tr>`).join('')}</tbody></table>
+                ? `<table class="ad-table spd-deal-table"><thead><tr><th>Event</th><th>Year</th><th>$</th><th>What · how you know</th><th></th></tr></thead><tbody>${b.hist.deals
+                      .map((d) =>
+                          d.ours
+                              ? `<tr><td>${h.esc(d.event)} <i class="spd-ours">ours</i></td><td>${d.year || ''}</td><td class="spd-num">${gave(d)}</td><td>${h.esc(d.what || '')}</td><td></td></tr>`
+                              : `<tr class="spd-deal-edit" data-spd-deal="${d.at}"><td><input class="ad-input" data-k="event" value="${h.attr(d.event || '')}" maxlength="80"></td><td><input class="ad-input" data-k="year" type="number" value="${d.year || ''}"></td><td><input class="ad-input" data-k="amount" inputmode="decimal" placeholder="$" value="${d.amountCents ? Math.round(d.amountCents / 100) : ''}"></td><td><input class="ad-input" data-k="what" value="${h.attr([d.what, d.source].filter(Boolean).join(' · '))}" maxlength="160"></td><td><button type="button" class="ad-linkish" data-spd-dealdel="${d.at}" title="Remove">&times;</button></td></tr>`
+                      )
+                      .join('')}</tbody></table>
         <p class="ad-seat-hint">Best known: <b>${h.esc(b.hist.bestLabel)}</b> &rarr; suggested ask <b>${money0(ask.cents)}</b> (${h.esc(ask.label)}).</p>`
                 : '<p class="ad-seat-hint">Nothing known yet. Look at the Show, the Fishing Classic, the footy club, the school fete - who they back and how much - and log it here. That sets the ask.</p>'
         }
@@ -756,8 +769,12 @@ export function wireSponsorDir(ctx) {
         }
         const dd = e.target.closest('[data-spd-dealdel]');
         if (dd) {
-            const k = dd.getAttribute('data-spd-dealdel');
-            await biz.update(b.id, { past: (b.past || []).filter((d) => String(d.key || '') !== k) });
+            const at = +dd.getAttribute('data-spd-dealdel');
+            await biz.update(b.id, { past: (b.past || []).filter((d, i) => i !== at) });
+            return;
+        }
+        if (e.target.closest('[data-spd-unask]')) {
+            await biz.update(b.id, { askCents: 0 });
             return;
         }
         if (e.target.closest('[data-spd-del]')) {
@@ -841,6 +858,24 @@ export function wireSponsorDir(ctx) {
             if (['website', 'facebook', 'instagram'].includes(field) && value && !/^https?:\/\//i.test(value)) value = 'https://' + value;
             if (field === 'business' && !value) return;
             await biz.update(b.id, { [field]: value });
+            return;
+        }
+        // a past deal edited in place
+        const dealRow = t.closest('[data-spd-deal]');
+        if (dealRow) {
+            const at = +dealRow.getAttribute('data-spd-deal');
+            const v = (k) => String((dealRow.querySelector('[data-k="' + k + '"]') || {}).value || '').trim();
+            const past = (b.past || []).slice();
+            if (!past[at]) return;
+            past[at] = {
+                ...past[at],
+                event: v('event').slice(0, 80),
+                year: +v('year') || 0,
+                amountCents: toCents(v('amount')),
+                what: v('what').slice(0, 160),
+                source: ''
+            };
+            await biz.update(b.id, { past });
             return;
         }
         if (t.matches('[data-spd-money]')) {

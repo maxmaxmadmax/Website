@@ -377,7 +377,7 @@ a.ad-tab {
     align-items: start;
 }
 .spd.has-panel {
-    grid-template-columns: minmax(0, 1fr) 440px;
+    grid-template-columns: minmax(0, 1fr) 460px;
 }
 .spd-main {
     min-width: 0;
@@ -905,6 +905,48 @@ a.ad-tab {
 }
 .spd-deal-table {
     margin-bottom: 8px;
+}
+/* the profile never spills sideways: tables fit, long words wrap */
+.spd-panel-body {
+    overflow-x: hidden;
+}
+.spd-panel .spd-deal-table {
+    width: 100%;
+    table-layout: fixed;
+}
+.spd-panel .spd-deal-table td,
+.spd-panel .spd-deal-table th {
+    overflow-wrap: anywhere;
+    white-space: normal;
+}
+.spd-panel .spd-deal-table th:last-child,
+.spd-panel .spd-deal-table td:last-child {
+    width: 24px;
+}
+.spd-panel .spd-deal-form {
+    grid-template-columns: 1fr 1fr;
+}
+.spd-panel .spd-deal-form .ad-input {
+    min-width: 0;
+}
+.spd-panel .spd-deal-form [type='submit'] {
+    grid-column: 1 / -1;
+}
+/* past deals are edited in place */
+.spd-deal-edit td {
+    padding: 3px 4px;
+}
+.spd-deal-edit .ad-input {
+    width: 100%;
+    min-width: 0;
+    padding: 5px 7px;
+    font-size: 12.5px;
+}
+.spd-deal-edit td:nth-child(2) {
+    width: 70px;
+}
+.spd-deal-edit td:nth-child(3) {
+    width: 80px;
 }
 .spd-ours {
     font-style: normal;
