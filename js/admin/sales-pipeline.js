@@ -8,8 +8,8 @@
    the quotes and the helpers (esc, attr, money) and wires the clicks.
    ========================================================================== */
 
-import { owesMoney } from './messages.js?v=968'; // who still owes money
-import { isBooked, pickLineProgress } from './stock.js?v=968';
+import { owesMoney } from './messages.js?v=969'; // who still owes money
+import { isBooked, pickLineProgress } from './stock.js?v=969';
 
 /* which of the 4 steps a job has reached, and how it shows in the list */
 const STAGES = {

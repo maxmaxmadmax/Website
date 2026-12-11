@@ -10,9 +10,9 @@
    counts in the month it was last paid (lastPaidAt / paidAt / acceptedAt).
    ========================================================================== */
 
-import { isBooked, pickLineProgress } from './stock.js?v=968';
-import { lateFeeDue } from './sales-pipeline.js?v=968';
-import { SPONSOR_LEVELS, SPONSOR_GOAL_CENTS } from '../site/sponsor-data.js?v=968';
+import { isBooked, pickLineProgress } from './stock.js?v=969';
+import { lateFeeDue } from './sales-pipeline.js?v=969';
+import { SPONSOR_LEVELS, SPONSOR_GOAL_CENTS } from '../site/sponsor-data.js?v=969';
 
 const LEVEL = Object.fromEntries(SPONSOR_LEVELS.map((l) => [l.key, l]));
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -449,8 +449,8 @@ function withWeeks(list, row) {
     };
     const groups = list.map(groupOf);
     const sizes = {};
-    groups.forEach((g) => {
-        sizes[g] = (sizes[g] || 0) + 1;
+    groups.forEach((g, i) => {
+        sizes[g] = (sizes[g] || 0) + (list[i].shift ? 0 : 1);
     });
     return list
         .map((q, i) => {
@@ -510,55 +510,76 @@ export function jobsListHtml(ctx, upcoming, staff = false) {
     };
     // a gig night's quote is its pub invoice; its pick list once crew are on it
     const pubQuote = (q) => (ctx.quotes || []).find((x) => (x.pubBookings || []).includes(q.bookingId) && x.status !== 'cancelled');
-    /*  SHIFTS from the quote (Max, 11 Dec 2026): Bump in - Gig - Bump out.
-        Hours come from the quote's own lines, never guessed:
+    /*  SHIFTS from the quote (Max, 11 Dec 2026): one job shows as separate
+        cards because each part has its own people and times:
           Bump in   labour lines (Setup)       ends when the gig/event starts
-          Gig       the DJ's hourly set         (Event on a hire job)
+          Gig       the DJ's hourly set         (the hire job itself otherwise)
           Bump out  Pack-down / bump-out lines  starts when it finishes
-        Staff hired by the day sit under the Event. Rates never show.
-        times = { start, end } as "21:30" or "9:30 PM"; who = setup crew.   */
-    const shifts = (lines, times, who, isGig) => {
+        Hours come from the quote's own lines, never guessed; rates never
+        show. Staff hired by the day go on the main card.                   */
+    const shiftInfo = (lines, times) => {
         const hrsOf = (l) => {
             const m = /([\d.]+)\s*hrs?/i.exec(l.description || '');
             return m ? Number(m[1]) * (Number(l.qty) || 1) : 0;
         };
-        let bumpIn = 0,
-            bumpOut = 0,
-            set = 0;
-        const staffDays = [];
+        const x = { bumpIn: 0, bumpOut: 0, set: 0, staffDays: [], start: clockMins(times.start), end: clockMins(times.end) };
         (lines || []).forEach((l) => {
             const name = String(l.name || '').trim();
             if (l.type === 'labour') {
-                if (/pack|bump.?out|strike/i.test(name)) bumpOut += hrsOf(l);
-                else bumpIn += hrsOf(l);
+                if (/pack|bump.?out|strike/i.test(name)) x.bumpOut += hrsOf(l);
+                else x.bumpIn += hrsOf(l);
             } else if (l.resType === 'staff') {
                 const d = (Number(l.days) || 1) * (Number(l.qty) || 1);
-                staffDays.push(esc(name) + ' ' + d + ' day' + (d === 1 ? '' : 's'));
-            } else if (/^DJ performance/.test(name) && /hourly/i.test(l.description || '')) set += Number(l.qty) || 0;
+                x.staffDays.push(name + ' ' + d + ' day' + (d === 1 ? '' : 's'));
+            } else if (/^DJ performance/.test(name) && /hourly/i.test(l.description || '')) x.set += Number(l.qty) || 0;
         });
-        if (!bumpIn && !bumpOut && !set && !staffDays.length) return '';
-        const start = clockMins(times && times.start),
-            end = clockMins(times && times.end);
-        const span = (from, h) => (from == null ? '' : clock(from) + '&ndash;' + clock(from + h * 60) + ' &middot; ');
-        const names = who && who.length ? ' <span>' + esc(who.join(', ')) + '</span>' : '';
-        const out = [];
-        if (bumpIn) out.push(['Bump in', (start == null ? '' : span(start - bumpIn * 60, bumpIn)) + '<b>' + hrs(bumpIn) + '</b>' + names]);
-        if (set || staffDays.length) {
-            let t = '';
-            if (start != null && end != null) t = clock(start) + '&ndash;' + clock(end) + (set ? ' &middot; ' : '');
-            out.push([
-                isGig ? 'Gig' : 'Event',
-                t + (set ? '<b>' + hrs(set) + '</b>' : '') + (staffDays.length ? ' <span>' + staffDays.join(', ') + '</span>' : '')
-            ]);
+        return x;
+    };
+    const span = (from, h) => (from == null ? '' : clock(from) + '&ndash;' + clock(from + h * 60) + ' &middot; ');
+    // the quote, times and crew behind a row
+    const jobInfo = (q) => {
+        if (q.isGig) {
+            const pq = q.bookingId ? pubQuote(q) : null;
+            return {
+                pq,
+                info: shiftInfo(pq ? pq.lines : [], gigTimes(pq, q.customer.eventName)),
+                crew: (((ctx.gigCrew || {})[q.bookingId] || {}).crewAssigned || []).map((x) => x.name),
+                pick: pq && pq.crewToken
+            };
         }
-        if (bumpOut) out.push(['Bump out', span(end, bumpOut) + '<b>' + hrs(bumpOut) + '</b>' + names]);
-        const total = bumpIn + set + bumpOut;
-        return (
-            '<ol class="db-shifts">' +
-            out.map(([k, v]) => '<li><i>' + k + '</i> ' + v + '</li>').join('') +
-            (total ? '<li class="is-total">' + hrs(total) + ' total</li>' : '') +
-            '</ol>'
-        );
+        const c = q.customer || {};
+        return {
+            info: shiftInfo(q.lines, { start: c.eventStartTime, end: c.eventEndTime }),
+            crew: (q.crewAssigned || []).map((x) => x.name),
+            pick: q.crewToken
+        };
+    };
+    // a Bump in / Bump out card
+    const shiftRow = (q, kind) => {
+        const { info, crew, pick } = jobInfo(q);
+        const c = q.customer || {};
+        const isIn = kind === 'in';
+        const h = isIn ? info.bumpIn : info.bumpOut;
+        let from = isIn ? info.start : info.end;
+        if (isIn && from != null) from -= h * 60;
+        const ok = q.isGig ? !q.noDj && q.gigStatus === 'confirmed' : isBooked(q);
+        const job = q.isGig ? c.name : who(q);
+        const crewBtn = q.isGig ? 'data-gig-crew="' + attr(q.bookingId) + '"' : 'data-crew="' + attr(q.id) + '"';
+        return `
+        <li class="db-job db-shift-card is-${kind} ${ok ? 'is-confirmed' : 'is-pending'}">
+          <div class="db-job-date"><b>${esc(shortDate(q.hire.startDate))}</b>${stateTag(ok)}</div>
+          <div class="db-job-main">
+            <p class="db-job-who"><span class="db-shift-k">${isIn ? 'Bump in' : 'Bump out'}</span> ${span(from, h)}<b>${hrs(h)}</b></p>
+            <p class="db-job-sub">${esc(job)}${c.eventVenue ? ' &middot; ' + esc(c.eventVenue) : ''}</p>
+            <p class="db-job-tags">${
+                crew.length
+                    ? `<span class="ad-pill ad-pill-grey db-crewtag">&#128119; ${esc(crew.join(', '))}</span>`
+                    : '<span class="ad-pill ad-pill-grey db-nocrew">No crew yet</span>'
+            }</p>
+          </div>
+          <div class="db-job-wx"></div>
+          ${acts((staff ? '' : `<button type="button" class="ad-btn" ${crewBtn}>&#128119; Crew</button>`) + pickBtn(pick))}
+        </li>`;
     };
     const gigPills = (q) => {
         if (q.noDj) return '<span class="ad-pill ad-pill-red">No DJ booked</span>';
@@ -570,38 +591,23 @@ export function jobsListHtml(ctx, upcoming, staff = false) {
     const gigRow = (q) => {
         const c = q.customer;
         const ok = !q.noDj && q.gigStatus === 'confirmed';
-        const crew = ((ctx.gigCrew || {})[q.bookingId] || {}).crewAssigned || [];
-        const pq = q.bookingId ? pubQuote(q) : null;
+        const { info } = jobInfo(q);
         return `
         <li class="db-job is-gig ${ok ? 'is-confirmed' : 'is-pending'}">
           <div class="db-job-date"><b>${esc(shortDate(q.hire.startDate))}</b>${stateTag(ok)}</div>
           <div class="db-job-main">
             <p class="db-job-who">${esc(c.name)}${c.eventName ? ' &middot; <span>' + esc(c.eventName) + '</span>' : ''}</p>
             ${c.eventVenue ? `<p class="db-job-sub">${esc(c.eventVenue)}</p>` : ''}
-            ${
-                (pq &&
-                    shifts(
-                        pq.lines,
-                        gigTimes(pq, c.eventName),
-                        crew.map((x) => x.name),
-                        true
-                    )) ||
-                (crew.length ? `<p class="db-job-sub">Setup: ${esc(crew.map((x) => x.name).join(', '))}</p>` : '')
-            }
-            <p class="db-job-tags">${gigPills(q)}</p>
+            <p class="db-job-tags">${gigPills(q)}${info.set ? '<span class="ad-pill ad-pill-grey">DJ set &middot; ' + hrs(info.set) + '</span>' : ''}</p>
           </div>
           <div class="db-job-wx">${weatherBox(ctx.weather && ctx.weather[q.id], esc)}</div>
-          ${acts(
-              (q.bookingId && !staff
-                  ? `<button type="button" class="ad-btn" data-gig-crew="${attr(q.bookingId)}">&#128119; Crew</button>`
-                  : '') + pickBtn(pq && pq.crewToken)
-          )}
         </li>`;
     };
-    const jobRow = (q) => {
+    const mainRow = (q) => {
         if (q.isEvent) return eventRow(q);
         if (q.isGig) return gigRow(q);
         const c = q.customer || {};
+        const { info } = jobInfo(q);
         const pp = q.crewToken ? pickLineProgress(q) : null;
         const booked = isBooked(q);
         const pill = booked ? 'Booked' : 'Not confirmed yet';
@@ -609,18 +615,14 @@ export function jobsListHtml(ctx, upcoming, staff = false) {
         if ((q.crewAssigned || []).length) {
             crewTag = `<span class="ad-pill ad-pill-grey db-crewtag">&#128119; ${esc(q.crewAssigned.map((x) => x.name.split(' ')[0]).join(', '))}</span>`;
         } else if (booked) crewTag = '<span class="ad-pill ad-pill-grey db-nocrew">No crew yet</span>';
+        const times = info.start != null && info.end != null ? clock(info.start) + '&ndash;' + clock(info.end) : '';
         return `
         <li class="db-job ${booked ? 'is-confirmed' : 'is-pending'}">
           <div class="db-job-date"><b>${esc(shortDate(q.hire.startDate))}</b>${stateTag(booked)}</div>
           <div class="db-job-main">
-            <p class="db-job-who">${esc(who(q))}${c.eventName ? ' &middot; <span>' + esc(c.eventName) + '</span>' : ''}</p>
+            <p class="db-job-who">${esc(who(q))}${c.eventName ? ' &middot; <span>' + esc(c.eventName) + '</span>' : ''}${times ? ' &middot; <span>' + times + '</span>' : ''}</p>
             ${c.eventVenue ? `<p class="db-job-sub">${esc(c.eventVenue)}</p>` : ''}
-            ${shifts(
-                q.lines,
-                { start: c.eventStartTime, end: c.eventEndTime },
-                (q.crewAssigned || []).map((x) => x.name),
-                false
-            )}
+            ${info.staffDays.length ? `<p class="db-job-sub">Staff: ${esc(info.staffDays.join(', '))}</p>` : ''}
             <p class="db-job-tags">
               <span class="ad-pill ad-pill-${booked ? 'green' : 'grey'}">${esc(pill)}</span>
               ${pp && pp.lines ? `<span class="ad-pill ad-pill-grey">${pp.returned === pp.lines ? 'All gear back' : pp.packed + ' of ' + pp.lines + ' packed'}</span>` : ''}
@@ -634,9 +636,18 @@ export function jobsListHtml(ctx, upcoming, staff = false) {
             ${pickBtn(q.crewToken)}`)}
         </li>`;
     };
+    // each job, then its Bump in before it and Bump out after it (if the quote has the hours)
+    const cards = [];
+    upcoming.forEach((q) => {
+        const info = q.isEvent ? null : jobInfo(q).info;
+        if (info && info.bumpIn) cards.push({ ...q, shift: 'in' });
+        cards.push(q);
+        if (info && info.bumpOut) cards.push({ ...q, shift: 'out' });
+    });
+    const row = (q) => (q.shift ? shiftRow(q, q.shift) : mainRow(q));
 
     return upcoming.length
-        ? '<ul class="db-jobs">' + withWeeks(upcoming, jobRow) + '</ul>'
+        ? '<ul class="db-jobs">' + withWeeks(cards, row) + '</ul>'
         : '<p class="db-empty">No jobs in the next 30 days.</p>';
 }
 
