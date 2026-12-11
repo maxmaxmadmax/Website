@@ -10,8 +10,8 @@
     One sponsor per industry: once a business in an industry has said yes
     to the event picked, the others in that industry show "industry taken". */
 
-import { spAvatar, spColor } from './messages.js?v=988';
-import { SPONSOR_LEVELS } from '../site/sponsor-data.js?v=988';
+import { spAvatar, spColor } from './messages.js?v=989';
+import { SPONSOR_LEVELS } from '../site/sponsor-data.js?v=989';
 
 /* what to ask for, from the score */
 const ASK = { 5: 'gold', 4: 'silver', 3: 'bronze', 2: 'supporter', 1: 'supporter' };
@@ -223,10 +223,12 @@ export function sponsorDirHtml(ctx) {
         return { ...b, hist, score: b.stars || suggestedScore(b, hist) };
     });
 
-    // industry exclusivity for the event picked
+    /*  Industry exclusivity is per EVENT (Max, 11 Dec 2026): this directory is every
+        sponsor across every event, so nothing shows as taken here unless an event is
+        picked. Each event's own Sponsors tab is where an event's sponsors live.  */
     const takenBy = {};
     sponsors
-        .filter((p) => p.status === 'yes' && (!f.event || p.eventId === f.event))
+        .filter((p) => p.status === 'yes' && f.event && p.eventId === f.event)
         .forEach((p) => {
             const biz = list.find((b) => (p.bizId && p.bizId === b.id) || key(p.business) === key(b.business));
             const ind = key(biz && biz.industry);
@@ -275,7 +277,7 @@ export function sponsorDirHtml(ctx) {
           .map((n) => {
               const t = takenBy[key(n)];
               return (
-                  `<tr class="spd-group"><td colspan="6"><b>${h.esc(n)}</b><span>${groups[n].length}</span>${t ? `<em>&#10003; taken by ${h.esc(t)}</em>` : '<em class="is-open">open</em>'}</td></tr>` +
+                  `<tr class="spd-group"><td colspan="6"><b>${h.esc(n)}</b><span>${groups[n].length}</span>${t ? `<em>&#10003; taken by ${h.esc(t)}</em>` : ''}</td></tr>` +
                   groups[n].map(row).join('')
               );
           })
@@ -290,7 +292,7 @@ export function sponsorDirHtml(ctx) {
                 .map((n) => {
                     const g = groups[n].sort((a, b) => b.score - a.score);
                     const t = takenBy[key(n)];
-                    return `<section class="spd-ind${t ? ' is-taken' : ''}"><header><b>${h.esc(n)}</b><span>${g.length}</span>${t ? `<em>&#10003; ${h.esc(t)}</em>` : '<em class="is-open">open</em>'}</header>
+                    return `<section class="spd-ind${t ? ' is-taken' : ''}"><header><b>${h.esc(n)}</b><span>${g.length}</span>${t ? `<em>&#10003; ${h.esc(t)}</em>` : ''}</header>
         <ul>${g.map((b) => `<li data-spd-open="${h.attr(b.id)}">${spAvatar(h, b)}<span>${h.esc(b.business)}</span>${stars(b.score, 'spd-stars is-small')}<i class="spd-stage is-${h.attr(b.stage || 'idea')}">${h.esc(STAGE[b.stage || 'idea'])}</i></li>`).join('')}</ul></section>`;
                 })
                 .join('') || '<p class="ad-empty">No businesses yet.</p>'
@@ -316,7 +318,7 @@ export function sponsorDirHtml(ctx) {
     return `<div class="spd${state.spDirOpen ? ' has-panel' : ''}">
     <div class="spd-main">
       <div class="spd-head">
-        <div><h1>Sponsor directory</h1><p>${list.length} business${list.length === 1 ? '' : 'es'} &middot; ${sponsorsNow.length} sponsor${sponsorsNow.length === 1 ? '' : 's'} &middot; ${Object.keys(takenBy).length} industr${Object.keys(takenBy).length === 1 ? 'y' : 'ies'} taken. Research here; send the ask from the event's Sponsors tab.</p></div>
+        <div><h1>Sponsor directory</h1><p>${list.length} business${list.length === 1 ? '' : 'es'} &middot; ${sponsorsNow.length} sponsor${sponsorsNow.length === 1 ? '' : 's'}. Every business we know, across all events. Each event's own sponsors are on that event's Sponsors tab.</p></div>
         <button type="button" class="ad-btn" data-spd-tag${tagList.length ? '' : ' disabled title="No sponsor socials yet"'} title="Copies every sponsor's handle for a post">&#128227; Tag our sponsors</button>
         <button type="button" class="ad-btn" data-spd-find>&#128269; Find businesses</button>
         <span class="spd-import">
