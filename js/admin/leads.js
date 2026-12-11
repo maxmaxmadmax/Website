@@ -706,6 +706,20 @@ function leadCalendarHtml() {
         }
     });
 
+    /*  OUR EVENTS (Max, 11 Dec 2026): our own events - Eatz & Beatz and the
+        rest, drafts included (they're the proposed days) - get a purple
+        flag on their week, so a clash with a gig is easy to see.          */
+    const oursWeek = {};
+    let oursCount = 0;
+    (state.events || [])
+        .filter((ev) => /^\d{4}-\d{2}-\d{2}$/.test(String(ev.dateISO || '')) && !['archived', 'cancelled'].includes(ev.status))
+        .forEach((ev) => {
+            const wk = leadWeekKey({ eventDate: ev.dateISO });
+            if (!wk) return;
+            (oursWeek[wk] = oursWeek[wk] || []).push(ev);
+            if (monthKeys.includes(ev.dateISO.slice(0, 7))) oursCount++;
+        });
+
     const rank = { won: -1, high: 0, medium: 1, low: 2, quoted: 3, past: 4 };
     const tally = { won: 0, high: 0, medium: 0, low: 0, quoted: 0, past: 0 };
     let cells = '';
@@ -732,6 +746,18 @@ function leadCalendarHtml() {
                 const range = weekRangeLabel(w.monday);
                 const on = state.leadWeek === w.key;
                 const isToday = w.key === today.key;
+                const ours = oursWeek[w.key] || [];
+                const oursTip = ours
+                    .map(
+                        (ev) =>
+                            'Our event: ' +
+                            (ev.name || 'Event') +
+                            ' (' +
+                            fmtLeadDate(ev.dateISO) +
+                            ')' +
+                            (ev.status === 'draft' ? ' - proposed' : '')
+                    )
+                    .join(' · ');
                 const cnt = { won: 0, high: 0, medium: 0, low: 0, quoted: 0, past: 0 };
                 list.forEach((p) => {
                     cnt[p]++;
@@ -749,9 +775,9 @@ function leadCalendarHtml() {
                     .filter((p) => cnt[p])
                     .map((p) => `${cnt[p]} ${LANE_WORD[p]}`)
                     .join(', ');
-                return `<button type="button" class="lead-wslot${on ? ' is-sel' : ''}${isToday ? ' is-today' : ''}${list.length ? '' : ' is-empty'}"
+                return `<button type="button" class="lead-wslot${on ? ' is-sel' : ''}${isToday ? ' is-today' : ''}${list.length ? '' : ' is-empty'}${ours.length ? ' is-ours' : ''}"
                 data-lead-week="${w.key}" aria-pressed="${on}"
-                title="Week ${fy.week} (${fy.label}) · ${range}${isToday ? ' · this week' : ''}${wonWeek[w.key] ? ' · ' + wonWeek[w.key] + ' won' : ''} · ${weekLeads[w.key] || 0} lead${weekLeads[w.key] === 1 ? '' : 's'} with this date${breakdown ? ' (sorted: ' + breakdown + ')' : ''}"><span class="lead-wslot-no">${fy.week}</span><span class="lead-wslot-dots">${wonWeek[w.key] ? '<i class="lead-ctrophy" aria-label="Won">🏆</i>' : ''}${dots || '<i class="lead-cdot is-empty"></i><i class="lead-cdot is-empty"></i><i class="lead-cdot is-empty"></i><i class="lead-cdot is-empty"></i>'}</span></button>`;
+                title="${oursTip ? attr(oursTip) + ' · ' : ''}Week ${fy.week} (${fy.label}) · ${range}${isToday ? ' · this week' : ''}${wonWeek[w.key] ? ' · ' + wonWeek[w.key] + ' won' : ''} · ${weekLeads[w.key] || 0} lead${weekLeads[w.key] === 1 ? '' : 's'} with this date${breakdown ? ' (sorted: ' + breakdown + ')' : ''}"><span class="lead-wslot-no">${fy.week}</span><span class="lead-wslot-dots">${wonWeek[w.key] ? '<i class="lead-ctrophy" aria-label="Won">🏆</i>' : ''}${dots || '<i class="lead-cdot is-empty"></i><i class="lead-cdot is-empty"></i><i class="lead-cdot is-empty"></i><i class="lead-cdot is-empty"></i>'}</span></button>`;
             })
             .join('');
 
@@ -777,6 +803,7 @@ function leadCalendarHtml() {
     </div>
     <div class="lead-cal-legend">
       <span class="lead-cal-today">Today: Week ${todayFy.week} · ${todayFy.label}</span>
+      <span class="lead-leg-ours"><i class="lead-cours">&#9873;</i> Our events (${oursCount})</span>
       <span><i class="lead-dot is-won"></i> Won (${tally.won})</span>
       <span><i class="lead-dot is-quoted"></i> Quoted (${tally.quoted})</span>
       <span><i class="lead-dot is-high"></i> Chase (${tally.high})</span>
