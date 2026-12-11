@@ -10,9 +10,9 @@
    counts in the month it was last paid (lastPaidAt / paidAt / acceptedAt).
    ========================================================================== */
 
-import { isBooked, pickLineProgress } from './stock.js?v=969';
-import { lateFeeDue } from './sales-pipeline.js?v=969';
-import { SPONSOR_LEVELS, SPONSOR_GOAL_CENTS } from '../site/sponsor-data.js?v=969';
+import { isBooked, pickLineProgress } from './stock.js?v=970';
+import { lateFeeDue } from './sales-pipeline.js?v=970';
+import { SPONSOR_LEVELS, SPONSOR_GOAL_CENTS } from '../site/sponsor-data.js?v=970';
 
 const LEVEL = Object.fromEntries(SPONSOR_LEVELS.map((l) => [l.key, l]));
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -556,7 +556,7 @@ export function jobsListHtml(ctx, upcoming, staff = false) {
     };
     // a Bump in / Bump out card
     const shiftRow = (q, kind) => {
-        const { info, crew, pick } = jobInfo(q);
+        const { info, crew } = jobInfo(q);
         const c = q.customer || {};
         const isIn = kind === 'in';
         const h = isIn ? info.bumpIn : info.bumpOut;
@@ -564,7 +564,7 @@ export function jobsListHtml(ctx, upcoming, staff = false) {
         if (isIn && from != null) from -= h * 60;
         const ok = q.isGig ? !q.noDj && q.gigStatus === 'confirmed' : isBooked(q);
         const job = q.isGig ? c.name : who(q);
-        const crewBtn = q.isGig ? 'data-gig-crew="' + attr(q.bookingId) + '"' : 'data-crew="' + attr(q.id) + '"';
+        // Crew and Pick list buttons live on the job's own card (Max, 11 Dec 2026)
         return `
         <li class="db-job db-shift-card is-${kind} ${ok ? 'is-confirmed' : 'is-pending'}">
           <div class="db-job-date"><b>${esc(shortDate(q.hire.startDate))}</b>${stateTag(ok)}</div>
@@ -578,7 +578,6 @@ export function jobsListHtml(ctx, upcoming, staff = false) {
             }</p>
           </div>
           <div class="db-job-wx"></div>
-          ${acts((staff ? '' : `<button type="button" class="ad-btn" ${crewBtn}>&#128119; Crew</button>`) + pickBtn(pick))}
         </li>`;
     };
     const gigPills = (q) => {
@@ -591,16 +590,24 @@ export function jobsListHtml(ctx, upcoming, staff = false) {
     const gigRow = (q) => {
         const c = q.customer;
         const ok = !q.noDj && q.gigStatus === 'confirmed';
-        const { info } = jobInfo(q);
+        const { info, crew, pick } = jobInfo(q);
+        let crewTag = '';
+        if (crew.length) crewTag = `<span class="ad-pill ad-pill-grey db-crewtag">&#128119; ${esc(crew.join(', '))}</span>`;
+        else if (!q.noDj) crewTag = '<span class="ad-pill ad-pill-grey db-nocrew">No crew yet</span>';
         return `
         <li class="db-job is-gig ${ok ? 'is-confirmed' : 'is-pending'}">
           <div class="db-job-date"><b>${esc(shortDate(q.hire.startDate))}</b>${stateTag(ok)}</div>
           <div class="db-job-main">
             <p class="db-job-who">${esc(c.name)}${c.eventName ? ' &middot; <span>' + esc(c.eventName) + '</span>' : ''}</p>
             ${c.eventVenue ? `<p class="db-job-sub">${esc(c.eventVenue)}</p>` : ''}
-            <p class="db-job-tags">${gigPills(q)}${info.set ? '<span class="ad-pill ad-pill-grey">DJ set &middot; ' + hrs(info.set) + '</span>' : ''}</p>
+            <p class="db-job-tags">${gigPills(q)}${info.set ? '<span class="ad-pill ad-pill-grey">DJ set &middot; ' + hrs(info.set) + '</span>' : ''}${crewTag}</p>
           </div>
           <div class="db-job-wx">${weatherBox(ctx.weather && ctx.weather[q.id], esc)}</div>
+          ${acts(
+              (q.bookingId && !staff
+                  ? `<button type="button" class="ad-btn" data-gig-crew="${attr(q.bookingId)}">&#128119; Crew</button>`
+                  : '') + pickBtn(pick)
+          )}
         </li>`;
     };
     const mainRow = (q) => {
