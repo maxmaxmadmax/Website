@@ -1,15 +1,15 @@
 /* SOUNDZGOOD ADMIN - boot.js
    The one module: brings in the helper modules and hands what the admin files use to the page.
    admin.html loads this first, then js/admin/core.js and the feature files. */
-import { firebaseConfig, functionsRegion, eventId as defaultEventId, isFirebaseConfigured } from '../site/firebase-config.js?v=972';
-import { sysDraftFrom, systemPanelHtml, wireSystemPanel, sysSummary } from './system-builder.js?v=972';
-import { stockUsage, pickItems, jobRange } from './stock.js?v=972';
-import { pipelineHtml, wirePipeline } from './sales-pipeline.js?v=972';
-import { messagesHtml, wireMessages, sendReminder } from './messages.js?v=972';
-import { sponsorDirHtml, wireSponsorDir } from './sponsor-directory.js?v=972';
-import { dashboardHtml, dashboardData, openRegularNights, jobsListHtml } from './dashboard.js?v=972';
-import { eventHubHtml, eventGroup, BUDGET_STARTER, eventCardHtml, eventFigures, timelineHtml, FAQ_STANDARD } from './event-hub.js?v=972';
-import { expandKit } from './kit.js?v=972';
+import { firebaseConfig, functionsRegion, eventId as defaultEventId, isFirebaseConfigured } from '../site/firebase-config.js?v=973';
+import { sysDraftFrom, systemPanelHtml, wireSystemPanel, sysSummary } from './system-builder.js?v=973';
+import { stockUsage, pickItems, jobRange } from './stock.js?v=973';
+import { pipelineHtml, wirePipeline } from './sales-pipeline.js?v=973';
+import { messagesHtml, wireMessages, sendReminder } from './messages.js?v=973';
+import { sponsorDirHtml, wireSponsorDir } from './sponsor-directory.js?v=973';
+import { dashboardHtml, dashboardData, openRegularNights, noGigKey, jobsListHtml } from './dashboard.js?v=973';
+import { eventHubHtml, eventGroup, BUDGET_STARTER, eventCardHtml, eventFigures, timelineHtml, FAQ_STANDARD } from './event-hub.js?v=973';
+import { expandKit } from './kit.js?v=973';
 
 Object.assign(window, {
     firebaseConfig,
@@ -33,6 +33,7 @@ Object.assign(window, {
     dashboardHtml,
     dashboardData,
     openRegularNights,
+    noGigKey,
     jobsListHtml,
     eventHubHtml,
     eventGroup,

@@ -184,7 +184,7 @@ function gigsMainHtml(side) {
       8 weeks with nobody booked shows in the list (and on the calendar) with a
       "Book a DJ" button - same rule as the dashboard.                      */
     const loading = !state.scheduleLoaded; // bookings not in yet
-    const openNights = loading ? [] : openRegularNights(all, null, 56);
+    const openNights = loading ? [] : openRegularNights(all, null, 56, state.noGigNights);
     const showOpen =
         !String(state.bookFilter.text || '').trim() &&
         ['upcoming', 'all', 'grandview', 'grand-view'].includes(state.bookFilter.tab || 'upcoming');
@@ -241,7 +241,7 @@ function gigsMainHtml(side) {
                       <td class="ad-cell-muted">${esc(String(row.n.venue).split(',')[0])}</td>
                       <td class="ad-cell-muted">—</td>
                       <td></td>
-                      <td class="ad-cell-right"><button type="button" class="ad-btn ad-btn-primary ent-book" data-book-night="${attr(row.date)}" data-book-venue="${attr(row.n.venue)}">Book a DJ</button></td>
+                      <td class="ad-cell-right"><button type="button" class="ad-btn" data-no-gig="${attr(row.date)}" data-book-venue="${attr(row.n.venue)}" title="We're not on this night - take it off the list">No gig</button> <button type="button" class="ad-btn ad-btn-primary ent-book" data-book-night="${attr(row.date)}" data-book-venue="${attr(row.n.venue)}">Book a DJ</button></td>
                     </tr>`
                                         );
                                     }
@@ -495,6 +495,22 @@ function wireEntPage() {
             }
         })
     );
+    // NO GIG: a regular night we're not on (e.g. Christmas Day) comes off every list
+    desk.querySelectorAll('[data-no-gig]').forEach((b) =>
+        b.addEventListener('click', async () => {
+            const iso = b.getAttribute('data-no-gig'),
+                venue = b.getAttribute('data-book-venue');
+            if (!window.confirm('No gig at ' + String(venue).split(',')[0] + ' on ' + prettyDate(iso) + '? It comes off the list.')) return;
+            const nights = (state.noGigNights || []).concat(noGigKey(iso, venue));
+            try {
+                await fb.f.setDoc(fb.f.doc(fb.db, 'djSettings', 'noGigNights'), { nights, updatedAt: Date.now() });
+                state.noGigNights = nights;
+                render();
+            } catch (e) {
+                window.alert(friendly(e));
+            }
+        })
+    );
     desk.querySelectorAll('[data-book-night]').forEach((b) =>
         b.addEventListener('click', () => {
             state.bookDraft = {
@@ -604,7 +620,9 @@ function calendarHtml() {
     /*  getDay() is Sunday-first; this shifts it so Monday starts the row. */
     const lead = (first.getDay() + 6) % 7;
     const today = isoDay(new Date());
-    const noDjDays = state.scheduleLoaded ? new Set(openRegularNights(state.schedule, null, 56).map((n) => n.iso)) : new Set();
+    const noDjDays = state.scheduleLoaded
+        ? new Set(openRegularNights(state.schedule, null, 56, state.noGigNights).map((n) => n.iso))
+        : new Set();
 
     const cells = [];
     /*  The days before the first, drawn greyed rather than left as holes -

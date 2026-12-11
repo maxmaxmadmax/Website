@@ -8,7 +8,7 @@
    that one doc - Firestore REST, no SDK - and shows it.
    ========================================================================== */
 
-import { firebaseConfig } from './firebase-config.js?v=972';
+import { firebaseConfig } from './firebase-config.js?v=973';
 
 const TOKEN = new URLSearchParams(location.search).get('t') || '';
 const root = document.getElementById('jb-root');

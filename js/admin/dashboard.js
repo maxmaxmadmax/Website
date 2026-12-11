@@ -10,9 +10,9 @@
    counts in the month it was last paid (lastPaidAt / paidAt / acceptedAt).
    ========================================================================== */
 
-import { isBooked, pickLineProgress } from './stock.js?v=972';
-import { lateFeeDue } from './sales-pipeline.js?v=972';
-import { SPONSOR_LEVELS, SPONSOR_GOAL_CENTS } from '../site/sponsor-data.js?v=972';
+import { isBooked, pickLineProgress } from './stock.js?v=973';
+import { lateFeeDue } from './sales-pipeline.js?v=973';
+import { SPONSOR_LEVELS, SPONSOR_GOAL_CENTS } from '../site/sponsor-data.js?v=973';
 
 const LEVEL = Object.fromEntries(SPONSOR_LEVELS.map((l) => [l.key, l]));
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -99,8 +99,12 @@ const samePub = (a, b) => {
     return !!x && !!y && (x.includes(y) || y.includes(x));
 };
 /*  REGULAR NIGHTS: every pub night in the window with nobody booked.
-    No list saved yet = the Grand View every Friday.                       */
-export function openRegularNights(schedule, nights, days) {
+    No list saved yet = the Grand View every Friday.
+    skips = nights Max marked "No gig" (e.g. Christmas Day), as
+    noGigKey(date, venue) - djSettings/noGigNights.                        */
+export const noGigKey = (iso, venue) => iso + '|' + pubCore(venue);
+export function openRegularNights(schedule, nights, days, skips) {
+    const skip = new Set(skips || []);
     const list = nights && nights.length ? nights : [{ venue: 'Grand View Hotel, Bowen', weekday: 5 }];
     const out = [];
     const d = new Date();
@@ -109,7 +113,7 @@ export function openRegularNights(schedule, nights, days) {
         const x = new Date(d.getTime() + i * 86400000);
         const iso = isoOf(x);
         list.filter((n) => Number(n.weekday) === x.getDay()).forEach((n) => {
-            if (!(schedule || []).some((b) => b.date === iso && samePub(b.venue, n.venue)))
+            if (!skip.has(noGigKey(iso, n.venue)) && !(schedule || []).some((b) => b.date === iso && samePub(b.venue, n.venue)))
                 out.push({ iso, venue: n.venue, weekday: n.weekday });
         });
     }
@@ -188,7 +192,7 @@ export function dashboardData(ctx) {
             customer: { name: actName(b.slug), eventName: b.time || '', eventVenue: b.venue || '' }
         }));
     const openFridays = ctx.schedule
-        ? openRegularNights(ctx.schedule, ctx.regularNights, 30).map((n) => ({
+        ? openRegularNights(ctx.schedule, ctx.regularNights, 30, ctx.noGigNights).map((n) => ({
               id: 'fri:' + n.iso + ':' + pubCore(n.venue),
               isGig: true,
               noDj: true,
@@ -253,7 +257,7 @@ function todoGroups(ctx) {
         add(
             'dj',
             'Book a DJ',
-            openRegularNights(ctx.schedule, ctx.regularNights, 30).map((n) => ({
+            openRegularNights(ctx.schedule, ctx.regularNights, 30, ctx.noGigNights).map((n) => ({
                 text: shortDate(n.iso) + ' · ' + String(n.venue).split(',')[0] + ' - nobody booked yet',
                 href: '#/entertainment'
             }))

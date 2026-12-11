@@ -346,6 +346,7 @@ async function loadPubSettings() {
             fs2.forEach((d) => {
                 if (d.id === 'fee') state.djFee = d.data();
                 if (d.id === 'jobBoard') state.jobBoardToken = d.data().token || ''; // the staff link
+                if (d.id === 'noGigNights') state.noGigNights = d.data().nights || []; // regular nights we're not on
             });
         } catch (e) {
             state.djFee = {};

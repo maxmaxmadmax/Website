@@ -294,6 +294,7 @@ function dashCtx() {
         gigCrew: state.gigCrew,
         customers: state.customers || [],
         regularNights: state.regularNights,
+        noGigNights: state.noGigNights,
         h: H
     };
 }
