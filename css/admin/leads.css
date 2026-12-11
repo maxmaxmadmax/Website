@@ -2128,6 +2128,10 @@
     color: var(--ad-white);
 }
 /* OUR EVENTS: a purple week band + purple week number (flag in the legend) */
+/* every month's week row fills the month box, so every purple band is the same height */
+.lead-cal-v3 .lead-cal-m .lead-wkrow {
+    flex: 1 1 auto;
+}
 .lead-wslot.is-ours {
     background: var(--ad-purple-bg);
     box-shadow: inset 0 0 0 2px var(--ad-purple);
@@ -4152,4 +4156,11 @@ button.lead-flag-tag:hover {
 .lead-flagtop:hover,
 .lead-flagtop.is-on {
     color: var(--ad-orange);
+}
+
+/* our own events in the picked week's list - purple, like their week on the strip */
+.lead-pq-row.is-ours .lead-pq-name,
+.lead-pq-row.is-ours .lead-pq-st {
+    color: var(--ad-purple);
+    font-weight: 700;
 }

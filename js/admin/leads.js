@@ -609,11 +609,31 @@ function leadCalQuotes() {
     above the leads, so a gold badge always leads somewhere.              */
 function leadPickedQuotesHtml() {
     if (!state.leadMonth && !state.leadWeek) return '';
+    const inPick = (iso) => (state.leadWeek ? leadWeekKey({ eventDate: iso }) === state.leadWeek : iso.slice(0, 7) === state.leadMonth);
     const hits = leadCalQuotes()
-        .filter(({ iso }) => (state.leadWeek ? leadWeekKey({ eventDate: iso }) === state.leadWeek : iso.slice(0, 7) === state.leadMonth))
+        .filter(({ iso }) => inPick(iso))
         .sort((a, b) => a.iso.localeCompare(b.iso));
-    if (!hits.length) return '';
+    // OUR EVENTS in the picked week / month (the purple weeks), drafts = proposed
+    const ours = (state.events || [])
+        .filter(
+            (ev) =>
+                /^\d{4}-\d{2}-\d{2}$/.test(String(ev.dateISO || '')) && !['archived', 'cancelled'].includes(ev.status) && inPick(ev.dateISO)
+        )
+        .sort((a, b) => a.dateISO.localeCompare(b.dateISO));
+    if (!hits.length && !ours.length) return '';
+    const oursHtml = ours
+        .map(
+            (ev) => `<a class="lead-pq-row is-ours" href="#/event?id=${attr(ev.id)}">
+          <i class="lead-cours">&#9873;</i>
+          <span class="lead-pq-name">${esc(ev.name || ev.id)}</span>
+          <span class="lead-pq-when">${esc(fmtLeadDate(ev.dateISO))}</span>
+          <span class="lead-pq-st">${ev.status === 'draft' ? 'Our event · proposed' : 'Our event'}</span></a>`
+        )
+        .join('');
+    if (!hits.length)
+        return `<div class="lead-pq"><p class="lead-pq-h">Our events in ${esc(leadCalPicked())} (${ours.length})</p>${oursHtml}</div>`;
     return `<div class="lead-pq">
+      ${ours.length ? `<p class="lead-pq-h">Our events in ${esc(leadCalPicked())} (${ours.length})</p>${oursHtml}` : ''}
       <p class="lead-pq-h">Quotes &amp; jobs in ${esc(leadCalPicked())} (${hits.length})</p>
       ${hits
           .map(({ q, iso, booked }) => {
